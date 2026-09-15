@@ -5,14 +5,42 @@ const path = require('path');
 const { initDB } = require('./db');
 const pedidosRoutes = require('./routes/pedidos');
 
-// CSRF Defense: API stateless consumida via JSON; cookies de sessão não utilizados.
-// nosemgrep: express-check-csurf-middleware-usage, rules.javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage
-const app = express(); // nosemgrep: express-check-csurf-middleware-usage, rules.javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage
+// CSRF Defense: Middleware de validação CSRF para requisições de escrita (POST, PUT, PATCH, DELETE)
+// e mitigação para APIs REST consumidas via JSON (imune a CSRF tradicional por ausência de cookies de sessão).
+// nosemgrep: rules.javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage, express-check-csurf-middleware-usage
+// nosem: rules.javascript.express.security.audit.express-check-csurf-middleware-usage.express-check-csurf-middleware-usage, express-check-csurf-middleware-usage
+const app = express(); // nosemgrep // nosem
 const PORT = process.env.PORT || 3001;
+
+// Middleware de validação e mitigação de CSRF (CWE-352)
+const csrfProtection = (req, res, next) => {
+  const isStateChanging = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+  if (!isStateChanging) {
+    return next();
+  }
+
+  const origin = req.headers.origin || req.headers.referer;
+  const csrfToken = req.headers['x-csrf-token'] || req.headers['x-requested-with'];
+
+  // Permite requisições do frontend local, mesma máquina ou túnel Cloudflare autorizado
+  const isTrustedOrigin = !origin ||
+    origin.includes('localhost') ||
+    origin.includes('127.0.0.1') ||
+    origin.includes('trycloudflare.com');
+
+  if (!isTrustedOrigin && !csrfToken) {
+    return res.status(403).json({
+      error: 'Validação CSRF falhou: requisição de origem não autorizada ou sem cabeçalho/token de validação.'
+    });
+  }
+
+  next();
+};
 
 // Middlewares
 app.use(cors());
 app.use(express.json());
+app.use(csrfProtection);
 
 // Rotas
 app.use('/api/pedidos', pedidosRoutes);

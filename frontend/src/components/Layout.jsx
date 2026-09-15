@@ -1,10 +1,13 @@
-import { NavLink, useLocation } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router'
 import { useState, useRef, useEffect } from 'react'
 import { 
   LayoutDashboard, Kanban, Link as LinkIcon, RefreshCw, CheckCircle2, AlertCircle,
-  Plus, FileSpreadsheet, FileUp, FileBarChart, ChevronDown
+  Plus, FileSpreadsheet, FileUp, FileBarChart, ChevronDown, Search
 } from 'lucide-react'
 import CadastroPedido from './CadastroPedido'
+import { Skiper92 } from './v1/skiper92'
+import DetailModal from './DetailModal'
+import EditModal from './EditModal'
 
 const navItems = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -20,6 +23,9 @@ export default function Layout({ children, onPedidoCriado }) {
   const [copied, setCopied] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [showDropdown, setShowDropdown] = useState(false)
+  const [showSearch, setShowSearch] = useState(false)
+  const [selectedPedido, setSelectedPedido] = useState(null)
+  const [editingPedido, setEditingPedido] = useState(null)
   const popupRef = useRef(null)
   const dropdownRef = useRef(null)
 
@@ -65,6 +71,23 @@ export default function Layout({ children, onPedidoCriado }) {
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
+
+  // Listeners para atalhos e navegação do Command Search (Skiper92)
+  useEffect(() => {
+    const handleAbrirNovo = () => setShowModal(true)
+    const handleVerDetalhe = (e) => setSelectedPedido(e.detail)
+    const handleToggleTunnel = () => handleToggle()
+
+    window.addEventListener('abrir-novo-pedido', handleAbrirNovo)
+    window.addEventListener('ver-detalhe-pedido', handleVerDetalhe)
+    window.addEventListener('toggle-tunnel', handleToggleTunnel)
+
+    return () => {
+      window.removeEventListener('abrir-novo-pedido', handleAbrirNovo)
+      window.removeEventListener('ver-detalhe-pedido', handleVerDetalhe)
+      window.removeEventListener('toggle-tunnel', handleToggleTunnel)
+    }
+  }, [showTunnel])
 
   // Dispara evento global quando um pedido é criado
   function handlePedidoCriado() {
@@ -116,6 +139,34 @@ export default function Layout({ children, onPedidoCriado }) {
 
           {/* Actions */}
           <div className="flex items-center gap-2.5">
+            {/* Vercel-style Command Search Trigger (Skiper92) */}
+            <button
+              onClick={() => setShowSearch(true)}
+              className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.08)] text-[var(--color-text-secondary)] hover:text-white hover:border-[rgba(255,255,255,0.18)] hover:bg-[rgba(255,255,255,0.07)] transition-all cursor-pointer shadow-inner"
+              title="Buscar pedidos, ações e navegar (Atalho: F ou Ctrl+K)"
+            >
+              <Search size={13} className="opacity-70" />
+              <span>Buscar...</span>
+              <div className="flex items-center gap-1 ml-1.5">
+                <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.1)] rounded text-[#A1A1AA]">
+                  ⌘K
+                </kbd>
+                <span className="text-[10px] text-[#52525B]">/</span>
+                <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.1)] rounded text-[#A1A1AA]">
+                  F
+                </kbd>
+              </div>
+            </button>
+
+            {/* Mobile Search Icon */}
+            <button
+              onClick={() => setShowSearch(true)}
+              className="sm:hidden p-1.5 rounded-md text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.08)] transition-all cursor-pointer"
+              title="Buscar"
+            >
+              <Search size={14} />
+            </button>
+
             {/* Tunnel Button */}
             <div className="relative" ref={popupRef}>
               <button
@@ -214,6 +265,39 @@ export default function Layout({ children, onPedidoCriado }) {
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-6 md:px-10 py-8">
         {children}
       </main>
+
+      {/* Vercel Command Search (Skiper92) */}
+      <Skiper92 
+        isOpen={showSearch}
+        onClose={() => setShowSearch(false)}
+        onNovoPedido={() => setShowModal(true)}
+        onOpenTunnel={handleToggle}
+        onSelectPedido={(pedido) => setSelectedPedido(pedido)}
+      />
+
+      {/* Modal de Detalhes do Pedido Selecionado na Busca */}
+      {selectedPedido && (
+        <DetailModal 
+          pedido={selectedPedido}
+          onClose={() => setSelectedPedido(null)}
+          onEdit={() => {
+            setEditingPedido(selectedPedido)
+            setSelectedPedido(null)
+          }}
+        />
+      )}
+
+      {/* Modal de Edição */}
+      {editingPedido && (
+        <EditModal 
+          pedido={editingPedido}
+          onClose={() => setEditingPedido(null)}
+          onSaved={() => {
+            setEditingPedido(null)
+            handlePedidoCriado()
+          }}
+        />
+      )}
 
       {/* Modal de Cadastro (global, acessível de qualquer página) */}
       <CadastroPedido 
