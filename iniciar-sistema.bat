@@ -33,9 +33,9 @@ echo.
 echo [1/2] Iniciando o Banco de Dados e Backend...
 start "Backend (Servidor)" cmd /k "node backend\server.js"
 
-:: 3. Iniciar Frontend (somente neste computador)
+:: 3. Iniciar Frontend (aberto na rede local, para o tablet e o celular na mesma rede Wi-Fi)
 echo [2/2] Iniciando a Tela do Sistema (Frontend)...
-start "Frontend (Tela)" cmd /k "cd frontend && npm run dev"
+start "Frontend (Tela)" cmd /k "cd frontend && npm run dev -- --host"
 
 :: Pausa curta para os servidores subirem antes de abrir o navegador
 ping 127.0.0.1 -n 4 >nul
@@ -44,8 +44,12 @@ echo.
 echo ========================================================
 echo SISTEMA PRONTO!
 echo.
-echo Abra o navegador em:
+echo Neste computador, abra o navegador em:
 echo http://localhost:5173
+echo.
+echo No tablet ou celular (na mesma rede Wi-Fi), use o endereco
+echo da rede que o Vite mostrou na janela "Frontend (Tela)",
+echo na linha "Network", parecido com http://192.168.x.x:5173
 echo ========================================================
 
 :: Abrir o navegador automaticamente no frontend

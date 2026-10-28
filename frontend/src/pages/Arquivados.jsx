@@ -157,7 +157,7 @@ export default function Arquivados() {
     setErroAcao(null)
     try {
       await restaurarPedido(item.id)
-      setAviso(`Pedido ${rotuloPedido(item.pedido_tiny)} restaurado para DDA Lançado.`)
+      setAviso(`Pedido ${rotuloPedido(item.pedido_tiny)} restaurado para DDA Lançado. Fica no quadro por 7 dias antes de ser arquivado de novo.`)
       carregar()
     } catch (e) {
       setErroAcao({ mensagem: e.message || 'Não foi possível restaurar.', tentar: () => restaurar(item) })
@@ -307,12 +307,10 @@ export default function Arquivados() {
                       {item.data_final ? `Prazo: ${formatarDataVencimento(item.data_final)}` : 'Sem prazo'}
                     </span>
                     <div className="flex flex-wrap gap-2 md:justify-end max-md:col-start-2 max-md:mt-2">
-                      {item.restauravel ? (
-                        <button type="button" onClick={() => restaurar(item)} aria-label={`Restaurar pedido ${rotulo}`} className={`${BTN_LINHA} border-[rgba(255,255,255,0.12)] text-white hover:bg-[var(--color-hover)]`}>
-                          <RotateCcw size={14} aria-hidden="true" />
-                          Restaurar
-                        </button>
-                      ) : null}
+                      <button type="button" onClick={() => restaurar(item)} aria-label={`Restaurar pedido ${rotulo}`} title="Volta para DDA Lançado e fica no quadro por 7 dias" className={`${BTN_LINHA} border-[rgba(255,255,255,0.12)] text-white hover:bg-[var(--color-hover)]`}>
+                        <RotateCcw size={14} aria-hidden="true" />
+                        Restaurar
+                      </button>
                       <button type="button" onClick={() => pedirExclusao([item.id])} aria-label={`Excluir pedido ${rotulo}`} className={`${BTN_LINHA} border-[var(--color-danger)]/40 text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10`}>
                         <Trash2 size={14} aria-hidden="true" />
                         Excluir

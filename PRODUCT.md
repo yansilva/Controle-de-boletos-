@@ -21,7 +21,7 @@ Organizar, acompanhar e controlar boletos DDA em um quadro Kanban de três etapa
 ## Operating Context
 
 - Fluxo diário: cadastro do pedido, depois acompanhamento das etapas no quadro.
-- Acesso apenas local em `localhost:5173` (o acesso remoto via túnel foi removido por não ser usado).
+- Acesso em `localhost:5173` e, na mesma rede Wi-Fi, por `http://IP-DO-COMPUTADOR:5173` (tablet e celular). O acesso remoto via túnel foi removido por não ser usado.
 - Dados persistidos em SQLite (`sql.js`) no backend.
 
 ## Capabilities and Constraints

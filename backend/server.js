@@ -23,10 +23,9 @@ const csrfProtection = (req, res, next) => {
   const origin = req.headers.origin || req.headers.referer;
   const csrfToken = req.headers['x-csrf-token'] || req.headers['x-requested-with'];
 
-  // Permite requisições do frontend local, mesma máquina
-  const isTrustedOrigin = !origin ||
-    origin.includes('localhost') ||
-    origin.includes('127.0.0.1');
+  // Permite o frontend local e aparelhos da mesma rede doméstica (tablet, celular): 192.168.x.x, 10.x.x.x e 172.16-31.x.x
+  const REDE_LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?(\/|$)/;
+  const isTrustedOrigin = !origin || REDE_LOCAL.test(origin);
 
   if (!isTrustedOrigin && !csrfToken) {
     return res.status(403).json({

@@ -44,7 +44,7 @@ Basta dar dois cliques no arquivo:
 ```bat
 iniciar-sistema.bat
 ```
-O script iniciará automaticamente o backend e o frontend (acesso apenas neste computador).
+O script iniciará automaticamente o backend e o frontend e mostra o endereço da rede local: no tablet ou celular, na mesma rede Wi-Fi, abra `http://IP-DO-COMPUTADOR:5173` (o IP aparece na linha "Network" da janela do frontend).
 
 ### Inicialização Manual
 

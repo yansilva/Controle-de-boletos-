@@ -93,11 +93,15 @@ const DATA_FINAL = `COALESCE(
 // Passou do prazo: fica no quadro no dia da data final e no dia seguinte, e vai para os arquivados a partir daí
 const PASSOU_DO_PRAZO = `${DATA_FINAL} IS NOT NULL AND date(${DATA_FINAL}, '+1 day') < date('now', 'localtime')`;
 
+// Um pedido restaurado dos arquivados fica no quadro por este número de dias antes de poder ser arquivado de novo
+const DIAS_APOS_RESTAURAR = 7;
+const SEM_RESTAURO_RECENTE = `(pedidos.restaurado_em IS NULL OR date(pedidos.restaurado_em, '+${DIAS_APOS_RESTAURAR} day') < date('now', 'localtime'))`;
+
 // Arquiva os "DDA Lançado" que passaram do prazo e registra cada troca no histórico.
 // Roda ao iniciar o servidor e de hora em hora, nunca dentro de uma leitura.
 function arquivarVencidos() {
   const db = getDB();
-  const ids = queryAll(`SELECT id FROM pedidos WHERE status = 'dda_lancado' AND ${PASSOU_DO_PRAZO}`).map(r => r.id);
+  const ids = queryAll(`SELECT id FROM pedidos WHERE status = 'dda_lancado' AND ${PASSOU_DO_PRAZO} AND ${SEM_RESTAURO_RECENTE}`).map(r => r.id);
   if (ids.length === 0) return 0;
   ids.forEach((id) => {
     db.run(`UPDATE pedidos SET status = 'concluido', atualizado_em = datetime('now', 'localtime') WHERE id = ?`, [id]);
@@ -113,7 +117,6 @@ router.get('/arquivados', (req, res) => {
     const { busca } = req.query;
     let sql = `SELECT id, pedido_tiny, numero_nf, valor, produtor, parcelamento, atualizado_em,
         ${DATA_FINAL} AS data_final,
-        CASE WHEN ${PASSOU_DO_PRAZO} THEN 0 ELSE 1 END AS restauravel,
         (SELECT COUNT(*) FROM pedido_anexos a WHERE a.pedido_id = pedidos.id) AS qtd_fotos,
         (SELECT COALESCE(SUM(a.tamanho), 0) FROM pedido_anexos a WHERE a.pedido_id = pedidos.id) AS bytes_fotos
       FROM pedidos WHERE status = 'concluido'`;
@@ -167,13 +170,11 @@ router.post('/arquivados/excluir', (req, res) => {
 router.post('/:id/restaurar', (req, res) => {
   try {
     const id = Number(req.params.id);
-    const pedido = queryOne(`SELECT id, status, ${PASSOU_DO_PRAZO} AS passou FROM pedidos WHERE id = ?`, [id]);
+    const pedido = queryOne('SELECT id, status FROM pedidos WHERE id = ?', [id]);
     if (!pedido) return res.status(404).json({ error: 'Pedido não encontrado' });
     if (pedido.status !== 'concluido') return res.status(409).json({ error: 'Este pedido não está arquivado' });
-    if (pedido.passou) {
-      return res.status(409).json({ error: 'O prazo deste pedido já passou; ele voltaria a ser arquivado em seguida' });
-    }
-    runSQL(`UPDATE pedidos SET status = 'dda_lancado', atualizado_em = datetime('now', 'localtime') WHERE id = ?`, [id]);
+    // restaurado_em segura o arquivamento automático por DIAS_APOS_RESTAURAR dias; sem isso, um pedido de prazo antigo voltaria a sumir na próxima hora
+    runSQL(`UPDATE pedidos SET status = 'dda_lancado', restaurado_em = datetime('now', 'localtime'), atualizado_em = datetime('now', 'localtime') WHERE id = ?`, [id]);
     runSQL(`INSERT INTO pedido_historico (pedido_id, status_anterior, status_novo) VALUES (?, 'concluido', 'dda_lancado')`, [id]);
     res.json(queryOne('SELECT * FROM pedidos WHERE id = ?', [id]));
   } catch (error) {

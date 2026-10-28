@@ -69,6 +69,13 @@ async function initDB() {
     // Ignora se a coluna já existir
   }
 
+  // Migração: quando o pedido foi restaurado dos arquivados (segura o arquivamento automático por alguns dias)
+  try {
+    db.run("ALTER TABLE pedidos ADD COLUMN restaurado_em DATETIME");
+  } catch (e) {
+    // Ignora se a coluna já existir
+  }
+
   db.run(`
     CREATE TABLE IF NOT EXISTS pedido_historico (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
