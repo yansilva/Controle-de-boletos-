@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 const dbPath = path.join(__dirname, 'database.db');
+const pastaUploads = path.join(__dirname, 'uploads');
 
 let db = null;
 
@@ -91,6 +92,23 @@ async function initDB() {
     )
   `);
 
+  // Fotos da NF e do boleto: o arquivo fica em backend/uploads, aqui só o registro
+  db.run(`
+    CREATE TABLE IF NOT EXISTS pedido_anexos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pedido_id INTEGER NOT NULL,
+      tipo TEXT NOT NULL,
+      arquivo TEXT NOT NULL,
+      nome_original TEXT,
+      mime TEXT NOT NULL,
+      tamanho INTEGER NOT NULL,
+      criado_em DATETIME DEFAULT (datetime('now', 'localtime')),
+      FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+    )
+  `);
+  db.run('CREATE INDEX IF NOT EXISTS idx_anexos_pedido_id ON pedido_anexos(pedido_id)');
+  fs.mkdirSync(pastaUploads, { recursive: true });
+
   // Criar índices
   db.run('CREATE INDEX IF NOT EXISTS idx_pedidos_status ON pedidos(status)');
   db.run('CREATE INDEX IF NOT EXISTS idx_pedidos_criado_em ON pedidos(criado_em)');
@@ -114,4 +132,13 @@ function getDB() {
   return db;
 }
 
-module.exports = { initDB, getDB, saveDB };
+// Tamanho do arquivo do banco em disco (bytes), para mostrar quanto espaço os arquivados ocupam
+function tamanhoBanco() {
+  try {
+    return fs.statSync(dbPath).size;
+  } catch (e) {
+    return 0;
+  }
+}
+
+module.exports = { initDB, getDB, saveDB, tamanhoBanco, pastaUploads };

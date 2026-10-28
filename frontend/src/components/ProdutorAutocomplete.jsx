@@ -69,6 +69,8 @@ export default function ProdutorAutocomplete({ value, onChange, inputClass, labe
       e.stopPropagation()
       handleSelect(sugestoes[activeIndex])
     } else if (e.key === 'Escape') {
+      // Com a lista aberta, Esc fecha só a lista, não o modal inteiro
+      e.stopPropagation()
       setShowSugestoes(false)
     }
   }
@@ -81,11 +83,12 @@ export default function ProdutorAutocomplete({ value, onChange, inputClass, labe
 
   return (
     <div ref={wrapperRef}>
-      <label className={labelClass}>Produtor</label>
+      <label htmlFor="produtor-input" className={labelClass}>Produtor</label>
       <div className="relative">
         <User size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-secondary)]" />
         <input
           ref={inputRef}
+          id="produtor-input"
           type="text"
           name="produtor"
           value={value}

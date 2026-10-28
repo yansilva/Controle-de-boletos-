@@ -60,3 +60,6 @@ ehthumbs.db
 *.bak
 *.tmp
 *.temp
+
+# ---- Fotos de NF e boleto (dados reais) ----
+backend/uploads/

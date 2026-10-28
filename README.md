@@ -8,12 +8,11 @@ Sistema completo para gerenciamento, acompanhamento e controle de boletos DDA (D
 
 ## 🚀 Funcionalidades
 
-- **Quadro Kanban Interativo:** Visualização e organização de pedidos por etapas de fluxo (`Falta DDA`, `Aguardando DDA`, `DDA Lançado`, `Concluído`).
+- **Quadro Kanban Interativo:** Visualização e organização de pedidos por etapas de fluxo (`Falta o DDA`, `Não aparece no Inter`, `DDA Lançado`).
 - **Cadastro e Edição de Pedidos:** Registro ágil com suporte a parcelamento, autocomplete de produtores e formatação monetária inteligente.
 - **Filtros Avançados:** Filtro por período, faixa de valor e busca textual com debounce.
 - **Histórico e Detalhes:** Visualização completa de logs de alteração e detalhes de cada pedido.
 - **Armazenamento Local:** Banco de dados SQLite (`sql.js`) persistente no backend.
-- **Acesso Remoto:** Integração automática com túnel Cloudflare para acesso externo.
 
 ---
 
@@ -45,7 +44,7 @@ Basta dar dois cliques no arquivo:
 ```bat
 iniciar-sistema.bat
 ```
-O script iniciará automaticamente o backend, frontend e o túnel Cloudflare.
+O script iniciará automaticamente o backend e o frontend (acesso apenas neste computador).
 
 ### Inicialização Manual
 

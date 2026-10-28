@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { initDB } = require('./db');
 const pedidosRoutes = require('./routes/pedidos');
+const anexosRoutes = require('./routes/anexos');
 
 // CSRF Defense: Middleware de validação CSRF para requisições de escrita (POST, PUT, PATCH, DELETE)
 // e mitigação para APIs REST consumidas via JSON (imune a CSRF tradicional por ausência de cookies de sessão).
@@ -22,11 +23,10 @@ const csrfProtection = (req, res, next) => {
   const origin = req.headers.origin || req.headers.referer;
   const csrfToken = req.headers['x-csrf-token'] || req.headers['x-requested-with'];
 
-  // Permite requisições do frontend local, mesma máquina ou túnel Cloudflare autorizado
+  // Permite requisições do frontend local, mesma máquina
   const isTrustedOrigin = !origin ||
     origin.includes('localhost') ||
-    origin.includes('127.0.0.1') ||
-    origin.includes('trycloudflare.com');
+    origin.includes('127.0.0.1');
 
   if (!isTrustedOrigin && !csrfToken) {
     return res.status(403).json({
@@ -44,28 +44,11 @@ app.use(csrfProtection);
 
 // Rotas
 app.use('/api/pedidos', pedidosRoutes);
+app.use('/api', anexosRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
-});
-
-// Tunnel URL - lê o link do Cloudflare do log
-app.get('/api/tunnel-url', (req, res) => {
-  const logPath = path.join(__dirname, '..', 'cloudflare.log');
-  try {
-    if (!fs.existsSync(logPath)) {
-      return res.json({ url: null, message: 'Túnel não está ativo' });
-    }
-    const content = fs.readFileSync(logPath, 'utf-8');
-    const match = content.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
-    if (match) {
-      return res.json({ url: match[0] });
-    }
-    return res.json({ url: null, message: 'Link ainda não foi gerado' });
-  } catch (err) {
-    return res.json({ url: null, message: 'Erro ao ler log do túnel' });
-  }
 });
 
 // Iniciar servidor após inicializar o banco
@@ -73,6 +56,18 @@ async function start() {
   try {
     await initDB();
     console.log('✅ Banco de dados SQLite inicializado');
+
+    // Arquivar os vencidos ao iniciar e de hora em hora (a leitura da lista não grava mais nada)
+    const rodarArquivamento = () => {
+      try {
+        const n = pedidosRoutes.arquivarVencidos();
+        if (n > 0) console.log(`Arquivados ${n} pedido(s) que passaram do prazo`);
+      } catch (e) {
+        console.error('Erro ao arquivar vencidos:', e);
+      }
+    };
+    rodarArquivamento();
+    setInterval(rodarArquivamento, 60 * 60 * 1000);
 
     app.listen(PORT, () => {
       console.log(`\n🚀 Servidor DDA rodando em http://localhost:${PORT}`);

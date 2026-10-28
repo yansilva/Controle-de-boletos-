@@ -1,19 +1,23 @@
 import { useState, useEffect } from 'react'
-import { formatarValor, formatarDataCurta, formatarData, calcularValorParcela, STATUS_MAP, buscarHistorico } from '../api/pedidos'
+import { useModalFoco } from '../hooks/useModal'
+import Anexos from './Anexos'
+import { formatarValor, formatarDataCurta, formatarData, rotuloPedido, calcularValorParcela, STATUS_MAP, buscarHistorico } from '../api/pedidos'
 import { 
   X, Edit, FileText, Calendar, Hash, Receipt, Barcode, Layers, 
   Package, Clock, CheckCircle2, AlertTriangle, AlertCircle, DollarSign, Loader2, User 
 } from 'lucide-react'
 
 const statusOptions = {
-  falta_dda: { color: '#EF4444', bg: 'rgba(239, 68, 68, 0.15)', icon: AlertCircle },
-  aguardando_dda: { color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.15)', icon: AlertTriangle },
+  // Etapas pendentes ficam neutras, como no quadro: vermelho e âmbar são só para vencido e atenção
+  falta_dda: { color: '#D4D4D8', bg: 'rgba(255, 255, 255, 0.08)', icon: AlertCircle },
+  aguardando_dda: { color: '#D4D4D8', bg: 'rgba(255, 255, 255, 0.08)', icon: Clock },
   dda_lancado: { color: '#10B981', bg: 'rgba(16, 185, 129, 0.15)', icon: CheckCircle2 },
 }
 
-export default function DetailModal({ pedido, onClose, onEdit }) {
+export default function DetailModal({ pedido, onClose, onEdit, onFotosAlteradas }) {
   const [historico, setHistorico] = useState([])
   const [loadingHistorico, setLoadingHistorico] = useState(true)
+  const caixaRef = useModalFoco()
 
   useEffect(() => {
     if (pedido) {
@@ -45,12 +49,12 @@ export default function DetailModal({ pedido, onClose, onEdit }) {
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4"
       style={{ background: 'rgba(0, 0, 0, 0.65)', backdropFilter: 'blur(10px)' }}
       onClick={onClose}>
-      <div className="modal-content w-full max-w-[560px] bg-[#171717] border border-[rgba(255,255,255,0.08)] rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] flex flex-col max-h-[90vh]"
+      <div ref={caixaRef} role="dialog" aria-modal="true" aria-label="Detalhes do pedido" className="modal-content w-full max-w-[560px] bg-[var(--color-card)] border border-[rgba(255,255,255,0.08)] rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] flex flex-col max-h-[90vh]"
         onClick={e => e.stopPropagation()}>
         
         {/* Header - Resumo Rápido */}
         <div className="px-8 pt-8 pb-6 border-b border-[rgba(255,255,255,0.06)] relative shrink-0">
-          <button onClick={onClose}
+          <button onClick={onClose} aria-label="Fechar"
             className="absolute top-6 right-6 w-10 h-10 rounded-xl flex items-center justify-center text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.06)] transition-all">
             <X size={20} />
           </button>
@@ -61,7 +65,7 @@ export default function DetailModal({ pedido, onClose, onEdit }) {
             </div>
             <div>
               <p className="text-[13px] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Pedido</p>
-              <h2 className="text-xl font-bold text-white tracking-tight">#{pedido.pedido_tiny}</h2>
+              <h2 className="text-xl font-bold text-white tracking-tight">{rotuloPedido(pedido.pedido_tiny)}</h2>
             </div>
             <div className="ml-2 px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-semibold text-xs border"
               style={{ background: style.bg, color: style.color, borderColor: `${style.color}30` }}>
@@ -98,7 +102,7 @@ export default function DetailModal({ pedido, onClose, onEdit }) {
               <InfoItem 
                 icon={Barcode} 
                 label="Boleto" 
-                value={pedido.digitos_boleto ? `•••• ${pedido.digitos_boleto}` : '—'} 
+                value={pedido.digitos_boleto && !/^[x0]+$/i.test(String(pedido.digitos_boleto)) ? `•••• ${pedido.digitos_boleto}` : '—'} 
               />
               <InfoItem 
                 icon={Layers} 
@@ -126,10 +130,18 @@ export default function DetailModal({ pedido, onClose, onEdit }) {
             </div>
           </section>
 
+          {/* Fotos da NF e do boleto */}
+          <section>
+            <h3 className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-4 pb-2 border-b border-[rgba(255,255,255,0.04)]">
+              Fotos
+            </h3>
+            <Anexos pedidoId={pedido.id} onAlterado={onFotosAlteradas} />
+          </section>
+
           {/* Atenção */}
           {pedido.atencao === 1 && (
-            <div className="p-4 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/20 flex items-center gap-3">
-              <AlertTriangle className="text-[#EF4444]" size={24} />
+            <div className="p-4 rounded-xl bg-[var(--color-danger)]/10 border border-[var(--color-danger)]/20 flex items-center gap-3">
+              <AlertTriangle className="text-[var(--color-danger)]" size={24} />
               <div>
                 <h4 className="text-sm font-bold text-white">Atenção Necessária</h4>
                 <p className="text-xs text-[#FCA5A5] mt-0.5">Verificar com o Tanaka</p>
@@ -151,7 +163,7 @@ export default function DetailModal({ pedido, onClose, onEdit }) {
                         {parcela.numero_parcela}
                       </span>
                       <span className="text-sm text-[var(--color-text-secondary)] font-medium">
-                        Boleto: <strong className="text-white">•••• {parcela.digitos_boleto || '—'}</strong>
+                        Boleto: <strong className="text-white">{parcela.digitos_boleto && !/^[x0]+$/i.test(String(parcela.digitos_boleto)) ? `•••• ${parcela.digitos_boleto}` : '—'}</strong>
                       </span>
                     </div>
                     <span className="text-sm text-[var(--color-text-secondary)] font-medium flex items-center gap-1.5">
@@ -232,7 +244,7 @@ export default function DetailModal({ pedido, onClose, onEdit }) {
           {onEdit && (
             <button onClick={onEdit}
               className="px-6 py-2.5 rounded-xl text-[14px] font-bold text-white transition-all flex items-center gap-2
-                bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] shadow-[0_4px_15px_rgba(124,58,237,0.3)] hover:shadow-[0_6px_25px_rgba(124,58,237,0.5)]">
+                bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)]">
               <Edit size={16} />
               Editar Pedido
             </button>

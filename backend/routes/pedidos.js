@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { getDB, saveDB } = require('../db');
+const { getDB, saveDB, tamanhoBanco } = require('../db');
+const { removerAnexosDosPedidos } = require('./anexos');
 
 const STATUSES_VALIDOS = ['falta_dda', 'aguardando_dda', 'dda_lancado', 'concluido'];
 
@@ -81,19 +82,109 @@ router.get('/produtores', (req, res) => {
   }
 });
 
+// Data final do pagamento: a última parcela, ou a data do pedido quando não há parcelas com data.
+// Pedido parcelado só deixa de estar "em andamento" depois da última parcela.
+const DATA_FINAL = `COALESCE(
+  (SELECT MAX(pp.data_vencimento) FROM pedido_parcelas pp
+    WHERE pp.pedido_id = pedidos.id AND pp.data_vencimento IS NOT NULL AND pp.data_vencimento != ''),
+  NULLIF(pedidos.data_vencimento, '')
+)`;
+
+// Passou do prazo: fica no quadro no dia da data final e no dia seguinte, e vai para os arquivados a partir daí
+const PASSOU_DO_PRAZO = `${DATA_FINAL} IS NOT NULL AND date(${DATA_FINAL}, '+1 day') < date('now', 'localtime')`;
+
+// Arquiva os "DDA Lançado" que passaram do prazo e registra cada troca no histórico.
+// Roda ao iniciar o servidor e de hora em hora, nunca dentro de uma leitura.
+function arquivarVencidos() {
+  const db = getDB();
+  const ids = queryAll(`SELECT id FROM pedidos WHERE status = 'dda_lancado' AND ${PASSOU_DO_PRAZO}`).map(r => r.id);
+  if (ids.length === 0) return 0;
+  ids.forEach((id) => {
+    db.run(`UPDATE pedidos SET status = 'concluido', atualizado_em = datetime('now', 'localtime') WHERE id = ?`, [id]);
+    db.run(`INSERT INTO pedido_historico (pedido_id, status_anterior, status_novo) VALUES (?, 'dda_lancado', 'concluido')`, [id]);
+  });
+  saveDB();
+  return ids.length;
+}
+
+// GET /api/pedidos/arquivados — Pedidos arquivados (fora do quadro) e o espaço que ocupam
+router.get('/arquivados', (req, res) => {
+  try {
+    const { busca } = req.query;
+    let sql = `SELECT id, pedido_tiny, numero_nf, valor, produtor, parcelamento, atualizado_em,
+        ${DATA_FINAL} AS data_final,
+        CASE WHEN ${PASSOU_DO_PRAZO} THEN 0 ELSE 1 END AS restauravel,
+        (SELECT COUNT(*) FROM pedido_anexos a WHERE a.pedido_id = pedidos.id) AS qtd_fotos,
+        (SELECT COALESCE(SUM(a.tamanho), 0) FROM pedido_anexos a WHERE a.pedido_id = pedidos.id) AS bytes_fotos
+      FROM pedidos WHERE status = 'concluido'`;
+    const params = [];
+    if (busca) {
+      sql += ' AND (pedido_tiny LIKE ? OR numero_nf LIKE ? OR produtor LIKE ?)';
+      const termo = `%${busca}%`;
+      params.push(termo, termo, termo);
+    }
+    sql += ' ORDER BY atualizado_em DESC, id DESC';
+    const itens = queryAll(sql, params);
+    const total = queryOne("SELECT COUNT(*) AS n FROM pedidos WHERE status = 'concluido'").n;
+    const bytesFotos = queryOne(
+      "SELECT COALESCE(SUM(a.tamanho), 0) AS n FROM pedido_anexos a JOIN pedidos p ON p.id = a.pedido_id WHERE p.status = 'concluido'"
+    ).n;
+    res.json({ itens, total, bytes_banco: tamanhoBanco(), bytes_fotos: bytesFotos });
+  } catch (error) {
+    console.error('Erro ao listar arquivados:', error);
+    res.status(500).json({ error: 'Erro ao listar arquivados' });
+  }
+});
+
+// POST /api/pedidos/arquivados/excluir — Exclui definitivamente pedidos arquivados e libera espaço em disco
+router.post('/arquivados/excluir', (req, res) => {
+  try {
+    const { ids } = req.body;
+    if (!Array.isArray(ids) || ids.length === 0 || ids.length > 5000 || !ids.every(Number.isInteger)) {
+      return res.status(400).json({ error: 'Informe os pedidos arquivados a excluir' });
+    }
+    const db = getDB();
+    // Só apaga o que está arquivado: nunca um pedido que ainda aparece no quadro
+    const marcas = ids.map(() => '?').join(',');
+    const alvo = queryAll(`SELECT id FROM pedidos WHERE status = 'concluido' AND id IN (${marcas})`, ids).map(r => r.id);
+    removerAnexosDosPedidos(alvo);
+    alvo.forEach((id) => {
+      db.run('DELETE FROM pedido_parcelas WHERE pedido_id = ?', [id]);
+      db.run('DELETE FROM pedido_historico WHERE pedido_id = ?', [id]);
+      db.run('DELETE FROM pedidos WHERE id = ?', [id]);
+    });
+    // O arquivo só encolhe depois do VACUUM; sem isso o espaço apagado continua reservado
+    if (alvo.length > 0) db.run('VACUUM');
+    saveDB();
+    res.json({ excluidos: alvo.length, bytes_banco: tamanhoBanco() });
+  } catch (error) {
+    console.error('Erro ao excluir arquivados:', error);
+    res.status(500).json({ error: 'Erro ao excluir arquivados' });
+  }
+});
+
+// POST /api/pedidos/:id/restaurar — Traz um arquivado de volta para "DDA Lançado"
+router.post('/:id/restaurar', (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const pedido = queryOne(`SELECT id, status, ${PASSOU_DO_PRAZO} AS passou FROM pedidos WHERE id = ?`, [id]);
+    if (!pedido) return res.status(404).json({ error: 'Pedido não encontrado' });
+    if (pedido.status !== 'concluido') return res.status(409).json({ error: 'Este pedido não está arquivado' });
+    if (pedido.passou) {
+      return res.status(409).json({ error: 'O prazo deste pedido já passou; ele voltaria a ser arquivado em seguida' });
+    }
+    runSQL(`UPDATE pedidos SET status = 'dda_lancado', atualizado_em = datetime('now', 'localtime') WHERE id = ?`, [id]);
+    runSQL(`INSERT INTO pedido_historico (pedido_id, status_anterior, status_novo) VALUES (?, 'concluido', 'dda_lancado')`, [id]);
+    res.json(queryOne('SELECT * FROM pedidos WHERE id = ?', [id]));
+  } catch (error) {
+    console.error('Erro ao restaurar pedido:', error);
+    res.status(500).json({ error: 'Erro ao restaurar pedido' });
+  }
+});
+
 // GET /api/pedidos — Listar todos com filtros opcionais
 router.get('/', (req, res) => {
   try {
-    // Mover pedidos vencidos para 'concluido' (ocultos do quadro, mas preservados no banco)
-    runSQL(`
-      UPDATE pedidos 
-      SET status = 'concluido', atualizado_em = datetime('now', 'localtime')
-      WHERE status = 'dda_lancado' 
-        AND data_vencimento IS NOT NULL 
-        AND data_vencimento != ''
-        AND date(data_vencimento, '+1 day') < date('now', 'localtime')
-    `);
-
     const { status, data_inicio, data_fim, valor_min, valor_max, busca } = req.query;
 
     let sql = "SELECT * FROM pedidos WHERE status != 'concluido'";
@@ -136,6 +227,11 @@ router.get('/', (req, res) => {
     sql += ' ORDER BY CASE WHEN data_vencimento IS NULL OR data_vencimento = "" THEN 1 ELSE 0 END ASC, data_vencimento ASC, criado_em DESC';
 
     const pedidos = queryAll(sql, params);
+    // Quantas fotos de NF e de boleto cada pedido tem (uma consulta só para a lista inteira)
+    const fotos = {};
+    queryAll('SELECT pedido_id, tipo, COUNT(*) AS n FROM pedido_anexos GROUP BY pedido_id, tipo').forEach((f) => {
+      fotos[f.pedido_id] = { ...(fotos[f.pedido_id] || {}), [f.tipo]: f.n };
+    });
     // Incluir parcelas em cada pedido
     const pedidosComParcelas = pedidos.map(p => {
       const parcelas = getParcelas(p.id);
@@ -174,6 +270,8 @@ router.get('/', (req, res) => {
         parcelas,
         data_vencimento_efetiva: dataVencimentoEfetiva,
         proxima_parcela: proximaParcela,
+        fotos_nf: fotos[p.id]?.nf || 0,
+        fotos_boleto: fotos[p.id]?.boleto || 0,
       };
     });
     
@@ -388,7 +486,8 @@ router.delete('/:id', (req, res) => {
       return res.status(404).json({ error: 'Pedido não encontrado' });
     }
 
-    // Deletar parcelas e histórico primeiro (sem FK cascade no sql.js)
+    // Deletar fotos (arquivos incluídos), parcelas e histórico primeiro (sem FK cascade no sql.js)
+    removerAnexosDosPedidos([id]);
     runSQL('DELETE FROM pedido_parcelas WHERE pedido_id = ?', [id]);
     runSQL('DELETE FROM pedido_historico WHERE pedido_id = ?', [id]);
     runSQL('DELETE FROM pedidos WHERE id = ?', [id]);
@@ -401,3 +500,4 @@ router.delete('/:id', (req, res) => {
 });
 
 module.exports = router;
+module.exports.arquivarVencidos = arquivarVencidos;

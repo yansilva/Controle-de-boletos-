@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { listarPedidos, formatarValor, STATUS_MAP } from '../api/pedidos'
+import { listarPedidos, formatarValor, rotuloPedido, STATUS_MAP } from '../api/pedidos'
 import { Card } from '../components/ui/Card'
 import DetailModal from '../components/DetailModal'
 import { Badge } from '../components/ui/Badge'
@@ -43,7 +43,6 @@ export default function Cadastro() {
         total++
         totalFinanceiro += p.valor || 0
         if (p.status !== 'dda_lancado') valorAberto += p.valor
-        if (p.status === 'falta_dda' || p.status === 'aguardando_dda') atrasados++
         if (p.status === 'dda_lancado') lancados++
 
         const venc = p.data_vencimento_efetiva || p.data_vencimento
@@ -52,6 +51,8 @@ export default function Cadastro() {
           if (dataVenc.getTime() === hoje.getTime() && p.status !== 'dda_lancado') {
             vencemHoje++
           }
+          // Mesma regra do Quadro: vencido é boleto em aberto com data anterior a hoje
+          if (dataVenc.getTime() < hoje.getTime() && p.status !== 'dda_lancado') atrasados++
         }
       })
       
@@ -139,7 +140,7 @@ export default function Cadastro() {
         <MetricCard label="Pedidos" value={metricas.total} icon={FileText} />
         <MetricCard label="Valor Pendente" value={formatarValor(metricas.valorAberto)} icon={TrendingUp} color="warning" />
         <MetricCard label="Lançados" value={metricas.lancados} icon={CheckCircle2} color="success" />
-        <MetricCard label="Atrasados" value={metricas.atrasados} icon={AlertTriangle} color="danger" />
+        <MetricCard label="Vencidos" value={metricas.atrasados} icon={AlertTriangle} color={metricas.atrasados > 0 ? 'danger' : 'default'} />
         <MetricCard label="Vencem Hoje" value={metricas.vencemHoje} icon={CalendarClock} color={metricas.vencemHoje > 0 ? 'warning' : 'default'} />
         <MetricCard label="Total Financeiro" value={formatarValor(metricas.totalFinanceiro)} icon={DollarSign} color="accent" />
       </div>
@@ -154,16 +155,16 @@ export default function Cadastro() {
           </div>
           <div className="space-y-3">
             {[
-              { key: 'falta_dda', label: 'Falta DDA', color: '#EF4444', count: statusCounts.falta_dda },
-              { key: 'aguardando_dda', label: 'Não aparece', color: '#F59E0B', count: statusCounts.aguardando_dda },
-              { key: 'dda_lancado', label: 'Lançados', color: '#10B981', count: statusCounts.dda_lancado },
+              { key: 'falta_dda', label: 'Falta o DDA', color: '#EF4444', count: statusCounts.falta_dda },
+              { key: 'aguardando_dda', label: 'Não aparece no Inter', color: '#F59E0B', count: statusCounts.aguardando_dda },
+              { key: 'dda_lancado', label: 'DDA Lançado', color: '#10B981', count: statusCounts.dda_lancado },
             ].map(s => (
               <div key={s.key} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-[var(--color-text-secondary)] font-medium">{s.label}</span>
                   <span className="font-bold" style={{ color: s.color }}>{s.count}</span>
                 </div>
-                <div className="w-full h-2.5 bg-[#111827] rounded-full overflow-hidden">
+                <div className="w-full h-2.5 bg-[var(--color-surface)] rounded-full overflow-hidden">
                   <div 
                     className="h-full rounded-full transition-all duration-700 ease-out"
                     style={{ 
@@ -188,8 +189,8 @@ export default function Cadastro() {
           <div className="flex items-end gap-3" style={{ height: '140px' }}>
             {weeklyData.map((w, i) => (
               <div key={i} className="flex-1 flex flex-col items-center h-full">
-                <span className="text-[10px] font-bold text-[var(--color-text-secondary)] mb-1">{w.count}</span>
-                <div className="w-full flex-1 bg-[#111827] rounded-md overflow-hidden relative">
+                <span className="text-xs font-bold text-[var(--color-text-secondary)] mb-1">{w.count}</span>
+                <div className="w-full flex-1 bg-[var(--color-surface)] rounded-md overflow-hidden relative">
                   <div 
                     className="absolute bottom-0 w-full rounded-md transition-all duration-700 ease-out"
                     style={{ 
@@ -199,7 +200,7 @@ export default function Cadastro() {
                     }}
                   />
                 </div>
-                <span className="text-[10px] text-[var(--color-text-secondary)] font-medium mt-2">{w.label}</span>
+                <span className="text-xs text-[var(--color-text-secondary)] font-medium mt-2">{w.label}</span>
               </div>
             ))}
           </div>
@@ -214,8 +215,8 @@ export default function Cadastro() {
           <div className="flex items-end gap-2" style={{ height: '140px' }}>
             {dayLabels.map((label, i) => (
               <div key={i} className="flex-1 flex flex-col items-center h-full">
-                <span className="text-[10px] font-bold text-[var(--color-text-secondary)] mb-1">{dayData[i]}</span>
-                <div className="w-full flex-1 bg-[#111827] rounded-md overflow-hidden relative">
+                <span className="text-xs font-bold text-[var(--color-text-secondary)] mb-1">{dayData[i]}</span>
+                <div className="w-full flex-1 bg-[var(--color-surface)] rounded-md overflow-hidden relative">
                   <div 
                     className="absolute bottom-0 w-full rounded-md transition-all duration-700 ease-out"
                     style={{ 
@@ -225,7 +226,7 @@ export default function Cadastro() {
                     }}
                   />
                 </div>
-                <span className="text-[10px] text-[var(--color-text-secondary)] font-medium mt-2">{label}</span>
+                <span className="text-xs text-[var(--color-text-secondary)] font-medium mt-2">{label}</span>
               </div>
             ))}
           </div>
@@ -245,10 +246,10 @@ export default function Cadastro() {
               <table className="w-full text-sm text-left">
                 <thead>
                   <tr className="border-b border-[rgba(255,255,255,0.04)] bg-[rgba(255,255,255,0.02)]">
-                    <th className="py-3.5 px-5 text-[11px] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Pedido / NF</th>
-                    <th className="py-3.5 px-5 text-[11px] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider hidden sm:table-cell">Valor</th>
-                    <th className="py-3.5 px-5 text-[11px] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider hidden md:table-cell">Vencimento</th>
-                    <th className="py-3.5 px-5 text-[11px] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Status</th>
+                    <th className="py-3.5 px-5 text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Pedido / NF</th>
+                    <th className="py-3.5 px-5 text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider hidden sm:table-cell">Valor</th>
+                    <th className="py-3.5 px-5 text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider hidden md:table-cell">Vencimento</th>
+                    <th className="py-3.5 px-5 text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Status</th>
                     <th className="py-3.5 px-5 w-10"></th>
                   </tr>
                 </thead>
@@ -264,11 +265,11 @@ export default function Cadastro() {
                       >
                         <td className="py-3.5 px-5">
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-lg bg-[#111827] border border-[rgba(255,255,255,0.06)] flex items-center justify-center text-[var(--color-text-secondary)] group-hover:text-white transition-colors">
+                            <div className="w-8 h-8 rounded-lg bg-[var(--color-surface)] border border-[rgba(255,255,255,0.06)] flex items-center justify-center text-[var(--color-text-secondary)] group-hover:text-white transition-colors">
                               <FileText size={14} />
                             </div>
                             <div>
-                              <div className="font-medium text-white">#{pedido.pedido_tiny}</div>
+                              <button type="button" onClick={() => setSelectedPedido(pedido)} className="font-medium text-white text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">{rotuloPedido(pedido.pedido_tiny)}</button>
                               <div className="text-xs text-[var(--color-text-secondary)]">NF: {pedido.numero_nf}</div>
                             </div>
                           </div>
@@ -285,7 +286,7 @@ export default function Cadastro() {
                           </Badge>
                         </td>
                         <td className="py-3.5 px-5">
-                          <ChevronRight size={14} className="text-[#52525B] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                          <ChevronRight size={14} className="text-[var(--color-text-muted)] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
                         </td>
                       </tr>
                     )
@@ -327,7 +328,7 @@ function MetricCard({ label, value, icon: Icon, color = 'default' }) {
     <Card className="p-4 flex flex-col justify-between h-[100px] group cursor-default hover:border-[rgba(255,255,255,0.12)] transition-all">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-[var(--color-text-secondary)]">{label}</span>
-        <Icon size={15} className="text-[#52525B] group-hover:text-[var(--color-text-secondary)] transition-colors" />
+        <Icon size={15} className="text-[var(--color-text-muted)] group-hover:text-[var(--color-text-secondary)] transition-colors" />
       </div>
       <div className={`text-xl font-bold ${valueColor} tracking-tight`}>{value}</div>
     </Card>

@@ -1,18 +1,18 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router'
 import { 
-  Search, Plus, LayoutDashboard, Kanban, Link as LinkIcon, 
+  Search, Plus, LayoutDashboard, Kanban, 
   FileText, ArrowRight, CornerDownLeft, Loader2, CheckCircle2,
   AlertCircle, AlertTriangle, X
 } from 'lucide-react'
-import { listarPedidos, formatarValor, formatarDataCurta, STATUS_MAP } from '../../api/pedidos'
+import { listarPedidos, formatarValor, formatarDataVencimento, rotuloPedido, STATUS_MAP } from '../../api/pedidos'
 
 export function Skiper92({ 
   isOpen: controlledIsOpen, 
   onClose: controlledOnClose, 
   onSelectPedido,
   onNovoPedido,
-  onOpenTunnel
+  onOpen
 }) {
   const [internalOpen, setInternalOpen] = useState(false)
   const isControlled = controlledIsOpen !== undefined
@@ -37,7 +37,9 @@ export function Skiper92({
   }
 
   const openPalette = () => {
-    if (!isControlled) {
+    if (isControlled) {
+      if (onOpen) onOpen()
+    } else {
       setInternalOpen(true)
     }
   }
@@ -109,7 +111,6 @@ export function Skiper92({
         id: 'action-novo',
         category: 'Ações Rápidas',
         label: 'Cadastrar Novo Pedido',
-        shortcut: 'N',
         icon: Plus,
         onSelect: () => {
           closePalette()
@@ -124,7 +125,6 @@ export function Skiper92({
         id: 'action-dashboard',
         category: 'Navegação',
         label: 'Ir para Dashboard de Pedidos',
-        shortcut: 'G D',
         icon: LayoutDashboard,
         onSelect: () => {
           closePalette()
@@ -135,26 +135,10 @@ export function Skiper92({
         id: 'action-kanban',
         category: 'Navegação',
         label: 'Ir para Quadro Kanban',
-        shortcut: 'G K',
         icon: Kanban,
         onSelect: () => {
           closePalette()
           navigate('/quadro')
-        }
-      },
-      {
-        id: 'action-remoto',
-        category: 'Ações Rápidas',
-        label: 'Acesso Remoto (Túnel Cloudflare)',
-        shortcut: 'R',
-        icon: LinkIcon,
-        onSelect: () => {
-          closePalette()
-          if (onOpenTunnel) {
-            onOpenTunnel()
-          } else {
-            window.dispatchEvent(new CustomEvent('toggle-tunnel'))
-          }
         }
       }
     ]
@@ -164,7 +148,7 @@ export function Skiper92({
     return actions.filter(action => 
       action.label.toLowerCase().includes(query.toLowerCase())
     )
-  }, [query, navigate, onNovoPedido, onOpenTunnel])
+  }, [query, navigate, onNovoPedido])
 
   // Lista combinada de itens navegáveis
   const items = useMemo(() => {
@@ -234,12 +218,12 @@ export function Skiper92({
   const getStatusIcon = (status) => {
     switch (status) {
       case 'dda_lancado':
-        return <CheckCircle2 size={13} className="text-[#10B981]" />
+        return <CheckCircle2 size={13} className="text-[var(--color-success)]" />
       case 'aguardando_dda':
-        return <AlertTriangle size={13} className="text-[#F59E0B]" />
+        return <AlertTriangle size={13} className="text-[var(--color-warning)]" />
       case 'falta_dda':
       default:
-        return <AlertCircle size={13} className="text-[#EF4444]" />
+        return <AlertCircle size={13} className="text-[var(--color-danger)]" />
     }
   }
 
@@ -272,8 +256,8 @@ export function Skiper92({
               setQuery(e.target.value)
               setSelectedIndex(0)
             }}
-            placeholder="Buscar por pedido, produtor, cedente ou ação..."
-            className="w-full bg-transparent text-white text-sm outline-none placeholder:text-[#71717A] placeholder:text-sm font-medium"
+            placeholder="Ir para um pedido ou ação..."
+            className="w-full bg-transparent text-white text-sm outline-none placeholder:text-[var(--color-text-muted)] placeholder:text-sm font-medium"
           />
           {loading && (
             <Loader2 size={16} className="animate-spin text-[var(--color-accent)] shrink-0" />
@@ -281,12 +265,12 @@ export function Skiper92({
           {query && !loading && (
             <button 
               onClick={() => { setQuery(''); setSelectedIndex(0); inputRef.current?.focus() }}
-              className="text-[#71717A] hover:text-white transition-colors p-1"
+              className="text-[var(--color-text-muted)] hover:text-white transition-colors p-1"
             >
               <X size={14} />
             </button>
           )}
-          <kbd className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#A1A1AA] bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.1)] rounded">
+          <kbd className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-mono font-medium text-[var(--color-text-secondary)] bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.1)] rounded">
             ESC
           </kbd>
         </div>
@@ -298,16 +282,16 @@ export function Skiper92({
         >
           {items.length === 0 && !loading ? (
             <div className="py-12 text-center">
-              <Search size={28} className="mx-auto text-[#71717A] opacity-40 mb-2" />
-              <p className="text-sm text-[#A1A1AA] font-medium">Nenhum resultado encontrado</p>
-              <p className="text-xs text-[#71717A] mt-1">Tente pesquisar por número do pedido, produtor ou cedente</p>
+              <Search size={28} className="mx-auto text-[var(--color-text-muted)] opacity-40 mb-2" />
+              <p className="text-sm text-[var(--color-text-secondary)] font-medium">Nenhum resultado encontrado</p>
+              <p className="text-xs text-[var(--color-text-muted)] mt-1">Tente pesquisar por número do pedido, produtor ou cedente</p>
             </div>
           ) : (
             <div className="space-y-4">
               {/* Grupo: Ações Rápidas */}
               {quickActions.length > 0 && (
                 <div>
-                  <div className="px-3 py-1.5 text-[11px] font-semibold text-[#71717A] uppercase tracking-wider">
+                  <div className="px-3 py-1.5 text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">
                     Ações & Navegação
                   </div>
                   <div className="space-y-1">
@@ -325,14 +309,14 @@ export function Skiper92({
                           className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all ${
                             isSelected 
                               ? 'bg-[rgba(124,58,237,0.18)] text-white border border-[rgba(124,58,237,0.35)] shadow-[0_2px_12px_rgba(124,58,237,0.15)]' 
-                              : 'text-[#D4D4D8] hover:bg-[rgba(255,255,255,0.04)] border border-transparent'
+                              : 'text-[var(--color-text-soft)] hover:bg-[rgba(255,255,255,0.04)] border border-transparent'
                           }`}
                         >
                           <div className="flex items-center gap-2.5">
                             <div className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
                               isSelected 
                                 ? 'bg-[var(--color-accent)] text-white' 
-                                : 'bg-[rgba(255,255,255,0.05)] text-[#A1A1AA]'
+                                : 'bg-[rgba(255,255,255,0.05)] text-[var(--color-text-secondary)]'
                             }`}>
                               <Icon size={14} />
                             </div>
@@ -340,7 +324,7 @@ export function Skiper92({
                           </div>
                           <div className="flex items-center gap-2">
                             {item.shortcut && (
-                              <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-[#71717A] bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.06)] rounded">
+                              <kbd className="px-1.5 py-0.5 text-xs font-mono text-[var(--color-text-muted)] bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.06)] rounded">
                                 {item.shortcut}
                               </kbd>
                             )}
@@ -356,9 +340,9 @@ export function Skiper92({
               {/* Grupo: Pedidos & Boletos */}
               {pedidos.length > 0 && (
                 <div>
-                  <div className="px-3 py-1.5 text-[11px] font-semibold text-[#71717A] uppercase tracking-wider flex items-center justify-between">
+                  <div className="px-3 py-1.5 text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider flex items-center justify-between">
                     <span>Boletos & Pedidos DDA</span>
-                    <span className="text-[10px] text-[#52525B]">{pedidos.length} resultado(s)</span>
+                    <span className="text-xs text-[var(--color-text-muted)]">{pedidos.length} resultado(s)</span>
                   </div>
                   <div className="space-y-1">
                     {items.map((item, idx) => {
@@ -376,33 +360,33 @@ export function Skiper92({
                           className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all ${
                             isSelected 
                               ? 'bg-[rgba(124,58,237,0.18)] text-white border border-[rgba(124,58,237,0.35)] shadow-[0_2px_12px_rgba(124,58,237,0.15)]' 
-                              : 'text-[#D4D4D8] hover:bg-[rgba(255,255,255,0.04)] border border-transparent'
+                              : 'text-[var(--color-text-soft)] hover:bg-[rgba(255,255,255,0.04)] border border-transparent'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0 pr-2">
                             <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                               isSelected 
                                 ? 'bg-[rgba(124,58,237,0.3)] text-white' 
-                                : 'bg-[rgba(255,255,255,0.04)] text-[#A1A1AA]'
+                                : 'bg-[rgba(255,255,255,0.04)] text-[var(--color-text-secondary)]'
                             }`}>
                               <FileText size={15} />
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-semibold text-xs text-white">
-                                  #{p.numero_pedido}
+                                  {rotuloPedido(p.pedido_tiny)}
                                 </span>
-                                <span className="text-xs text-[#A1A1AA] truncate font-medium">
+                                <span className="text-xs text-[var(--color-text-secondary)] truncate font-medium">
                                   {p.produtor}
                                 </span>
                                 {p.cedente && (
-                                  <span className="text-[11px] text-[#71717A] truncate">
+                                  <span className="text-xs text-[var(--color-text-muted)] truncate">
                                     • {p.cedente}
                                   </span>
                                 )}
                               </div>
-                              <div className="flex items-center gap-2 text-[11px] text-[#71717A] mt-0.5">
-                                <span>Venc: {formatarDataCurta(p.data_vencimento)}</span>
+                              <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] mt-0.5">
+                                <span>Venc: {formatarDataVencimento(p.data_vencimento_efetiva || p.data_vencimento)}</span>
                                 <span>•</span>
                                 <span className="font-mono text-[#E4E4E7] font-medium">
                                   {formatarValor(p.valor)}
@@ -412,14 +396,15 @@ export function Skiper92({
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium"
+                            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium"
                               style={{
-                                background: statusConfig.badgeBg,
-                                color: statusConfig.color
+                                // Etapas pendentes neutras e só "lançado" em verde, como no quadro (STATUS_MAP.color é uma palavra CSS crua)
+                                background: p.status === 'dda_lancado' ? 'var(--color-success-bg)' : 'rgba(255,255,255,0.08)',
+                                color: p.status === 'dda_lancado' ? 'var(--color-success)' : 'var(--color-text-soft)'
                               }}
                             >
                               {getStatusIcon(p.status)}
-                              <span className="hidden sm:inline">{statusConfig.label}</span>
+                              <span>{statusConfig.label}</span>
                             </div>
                             <ArrowRight size={13} className={`opacity-0 transition-opacity ${isSelected ? 'opacity-80 text-[var(--color-accent)]' : ''}`} />
                           </div>
@@ -434,28 +419,28 @@ export function Skiper92({
         </div>
 
         {/* Rodapé com Dicas de Atalhos Estilo Vercel */}
-        <div className="px-4 py-2.5 bg-[#09090b] border-t border-[rgba(255,255,255,0.06)] flex items-center justify-between text-[11px] text-[#71717A]">
+        <div className="px-4 py-2.5 bg-[var(--color-background)] border-t border-[rgba(255,255,255,0.06)] flex items-center justify-between text-xs text-[var(--color-text-muted)]">
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1">
-              <kbd className="px-1 py-0.5 text-[9px] font-mono bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.08)] rounded text-[#A1A1AA]">↑</kbd>
-              <kbd className="px-1 py-0.5 text-[9px] font-mono bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.08)] rounded text-[#A1A1AA]">↓</kbd>
+              <kbd className="px-1 py-0.5 text-xs font-mono bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.08)] rounded text-[var(--color-text-secondary)]">↑</kbd>
+              <kbd className="px-1 py-0.5 text-xs font-mono bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.08)] rounded text-[var(--color-text-secondary)]">↓</kbd>
               <span className="ml-0.5">Navegar</span>
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="px-1 py-0.5 text-[9px] font-mono bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.08)] rounded text-[#A1A1AA]">↵</kbd>
+              <kbd className="px-1 py-0.5 text-xs font-mono bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.08)] rounded text-[var(--color-text-secondary)]">↵</kbd>
               <span className="ml-0.5">Abrir</span>
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="px-1 py-0.5 text-[9px] font-mono bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.08)] rounded text-[#A1A1AA]">esc</kbd>
+              <kbd className="px-1 py-0.5 text-xs font-mono bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.08)] rounded text-[var(--color-text-secondary)]">esc</kbd>
               <span className="ml-0.5">Fechar</span>
             </span>
           </div>
 
-          <div className="flex items-center gap-1 text-[10px] text-[#52525B]">
+          <div className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
             <span>Atalho:</span>
-            <kbd className="px-1 py-0.5 font-mono bg-[rgba(255,255,255,0.04)] rounded text-[#71717A]">F</kbd>
+            <kbd className="px-1 py-0.5 font-mono bg-[rgba(255,255,255,0.04)] rounded text-[var(--color-text-muted)]">F</kbd>
             <span>ou</span>
-            <kbd className="px-1 py-0.5 font-mono bg-[rgba(255,255,255,0.04)] rounded text-[#71717A]">⌘K</kbd>
+            <kbd className="px-1 py-0.5 font-mono bg-[rgba(255,255,255,0.04)] rounded text-[var(--color-text-muted)]">{typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd>
           </div>
         </div>
       </div>

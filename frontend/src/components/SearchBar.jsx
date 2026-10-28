@@ -1,72 +1,33 @@
-import { useState, useRef, useEffect } from 'react'
+import { Search, X } from 'lucide-react'
 
-export default function SearchBar({ onSearch }) {
-  const [value, setValue] = useState('')
-  const [isExpanded, setIsExpanded] = useState(false)
-  const inputRef = useRef(null)
-
-  useEffect(() => {
-    if (isExpanded && inputRef.current) {
-      inputRef.current.focus()
-    }
-  }, [isExpanded])
-
-  function handleChange(e) {
-    const val = e.target.value
-    setValue(val)
-    // Debounce
-    clearTimeout(window._searchTimeout)
-    window._searchTimeout = setTimeout(() => {
-      onSearch(val)
-    }, 300)
-  }
-
+// Busca única do quadro: sempre visível e controlada pela página
+export default function SearchBar({ value = '', onChange }) {
   return (
-    <div className={`transition-all duration-300 ease-in-out ${isExpanded ? 'w-full max-w-md' : 'w-11'}`}>
-      {!isExpanded ? (
+    <div className="relative w-full lg:max-w-md">
+      <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-secondary)] pointer-events-none" />
+      <input
+        id="search-bar"
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Buscar por pedido, NF ou boleto..."
+        aria-label="Buscar pedidos"
+        autoComplete="off"
+        className="w-full pl-11 pr-11 h-11 rounded-xl text-sm text-white placeholder:text-[var(--color-text-secondary)]
+          border border-[var(--color-border)] focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent)]/20 focus:outline-none
+          transition-all duration-200 shadow-sm"
+        style={{ background: 'var(--color-input)' }}
+      />
+      {value && (
         <button
-          onClick={() => setIsExpanded(true)}
-          className="w-11 h-11 rounded-md flex items-center justify-center text-dark-200 hover:text-white border border-dark-500 hover:border-accent transition-all duration-200 shadow-sm"
-          style={{ background: 'rgba(10, 14, 26, 0.5)' }}
-          title="Buscar"
+          type="button"
+          onClick={() => onChange('')}
+          aria-label="Limpar busca"
+          title="Limpar busca"
+          className="absolute right-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-full flex items-center justify-center text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-hover)] transition-colors"
         >
-          <span className="text-sm">🔍</span>
+          <X size={14} />
         </button>
-      ) : (
-        <div className="relative w-full animate-fade-in">
-          {!value && (
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-dark-200 text-sm pointer-events-none select-none">
-              🔍
-            </span>
-          )}
-          <input
-            ref={inputRef}
-            id="search-bar"
-            type="text"
-            value={value}
-            onChange={handleChange}
-            placeholder="Buscar por pedido, NF ou boleto..."
-            className="w-full pl-11 pr-10 py-2.5 h-11 rounded-md text-sm text-white placeholder-dark-200
-              border border-dark-500 focus:border-accent focus:ring-2 focus:ring-accent/20
-              transition-all duration-200 shadow-sm"
-            style={{ background: 'rgba(10, 14, 26, 0.5)' }}
-          />
-          <button
-            onClick={() => {
-              if (value) {
-                setValue('')
-                onSearch('')
-              } else {
-                setIsExpanded(false)
-              }
-            }}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-dark-200 hover:text-white hover:bg-dark-600/50
-              w-6 h-6 rounded-full flex items-center justify-center text-xs transition-colors"
-            title={value ? "Limpar busca" : "Fechar busca"}
-          >
-            ✕
-          </button>
-        </div>
       )}
     </div>
   )

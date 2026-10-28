@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
-import { editarPedido, calcularValorParcela, formatarValor } from '../api/pedidos'
+import { useModalFoco, confirmarDescarte } from '../hooks/useModal'
+import Anexos from './Anexos'
+import { editarPedido, calcularValorParcela, formatarValor, rotuloPedido } from '../api/pedidos'
 import ProdutorAutocomplete from './ProdutorAutocomplete'
 import { 
   X, Save, FileText, FileDigit, Calendar, DollarSign, 
@@ -14,7 +16,7 @@ const statusOptions = [
 
 const MAX_PARCELAS = 12
 
-export default function EditModal({ pedido, onClose, onSaved }) {
+export default function EditModal({ pedido, onClose, onSaved, onFotosAlteradas }) {
   const [form, setForm] = useState({
     pedido_tiny: '',
     numero_nf: '',
@@ -32,6 +34,10 @@ export default function EditModal({ pedido, onClose, onSaved }) {
   const [error, setError] = useState('')
 
   const firstInputRef = useRef(null)
+  const caixaRef = useModalFoco()
+  // Qualquer digitação marca o formulário como alterado; fechar então pede confirmação
+  const tocou = useRef(false)
+  const fechar = () => { if (confirmarDescarte(tocou.current)) onClose() }
 
   useEffect(() => {
     if (pedido) {
@@ -105,7 +111,7 @@ export default function EditModal({ pedido, onClose, onSaved }) {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') fechar()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
@@ -204,7 +210,8 @@ export default function EditModal({ pedido, onClose, onSaved }) {
   }
 
   function handleKeyDown(e) {
-    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+    // Enter só envia a partir de campos de texto: em botões e interruptores ele deve fazer o que o botão faz
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'file'].includes(e.target.type)) {
       e.preventDefault()
       handleSubmit()
     }
@@ -216,7 +223,7 @@ export default function EditModal({ pedido, onClose, onSaved }) {
 
   // Styles
   const inputClass = `w-full h-12 !pl-11 pr-4 rounded-xl text-[15px] text-white placeholder-[var(--color-text-secondary)]/50
-    bg-[#09090B] border border-[rgba(255,255,255,0.08)] 
+    bg-[var(--color-background)] border border-[rgba(255,255,255,0.08)] 
     focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent-glow)] outline-none
     transition-all duration-180 hover:border-[rgba(255,255,255,0.15)]`
   
@@ -225,32 +232,32 @@ export default function EditModal({ pedido, onClose, onSaved }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay"
-      onClick={onClose}>
-      <div className="modal-content w-full max-w-3xl bg-[#171717] border border-[rgba(255,255,255,0.08)] rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] flex flex-col max-h-[90vh]"
+      onClick={fechar}>
+      <div ref={caixaRef} onInput={() => { tocou.current = true }} role="dialog" aria-modal="true" aria-label="Editar pedido" className="modal-content w-full max-w-3xl bg-[var(--color-card)] border border-[rgba(255,255,255,0.08)] rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] flex flex-col max-h-[90vh]"
         onClick={e => e.stopPropagation()}
         onKeyDown={handleKeyDown}>
         
         {/* Header Elegante */}
         <div className="px-8 pt-8 pb-6 border-b border-[rgba(255,255,255,0.06)] relative shrink-0">
-          <button onClick={onClose}
+          <button onClick={fechar} aria-label="Fechar"
             className="absolute top-6 right-6 w-10 h-10 rounded-xl flex items-center justify-center text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.06)] transition-all">
             <X size={20} />
           </button>
           
           <div className="flex items-center gap-4 mb-5">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#8B5CF6]/20 to-[#7C3AED]/20 border border-[#8B5CF6]/30 flex items-center justify-center text-[#A78BFA]">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--color-accent-hover)]/20 to-[var(--color-accent)]/20 border border-[var(--color-accent-hover)]/30 flex items-center justify-center text-[#A78BFA]">
               <FileText size={24} />
             </div>
             <div>
               <h2 className="text-2xl font-bold text-white tracking-tight">Editar Pedido</h2>
-              <p className="text-[15px] text-[var(--color-text-secondary)] mt-0.5">#{pedido?.pedido_tiny}</p>
+              <p className="text-[15px] text-[var(--color-text-secondary)] mt-0.5">{rotuloPedido(pedido?.pedido_tiny)}</p>
             </div>
           </div>
 
           {/* Barra Superior de Resumo (Summary Bar) */}
-          <div className="flex items-center gap-6 px-5 py-3 rounded-xl bg-[#09090B] border border-[rgba(255,255,255,0.04)] text-sm">
+          <div className="flex items-center gap-6 px-5 py-3 rounded-xl bg-[var(--color-background)] border border-[rgba(255,255,255,0.04)] text-sm">
             <div className="flex items-center gap-2">
-              <DollarSign size={16} className="text-[#10B981]" />
+              <DollarSign size={16} className="text-[var(--color-success)]" />
               <span className="font-semibold text-white">{formatarValor(pedido?.valor)}</span>
             </div>
             <div className="w-px h-4 bg-[rgba(255,255,255,0.1)]" />
@@ -269,7 +276,7 @@ export default function EditModal({ pedido, onClose, onSaved }) {
         {/* Formulário com Scroll */}
         <div className="p-8 overflow-y-auto space-y-8 flex-1">
           {error && (
-            <div className="flex items-center gap-3 px-5 py-4 rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/20 text-[#FCA5A5] text-[15px] font-medium mb-6">
+            <div role="alert" className="flex items-center gap-3 px-5 py-4 rounded-xl bg-[var(--color-danger)]/10 border border-[var(--color-danger)]/20 text-[#FCA5A5] text-[15px] font-medium mb-6">
               <AlertTriangle size={18} />
               {error}
             </div>
@@ -280,25 +287,25 @@ export default function EditModal({ pedido, onClose, onSaved }) {
             <h3 className={sectionTitleClass}>Identificação</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <label className={labelClass}>Pedido Tiny</label>
+                <label htmlFor="edit-pedido-tiny" className={labelClass}>Pedido Tiny</label>
                 <div className="relative">
                   <FileText size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-secondary)]" />
-                  <input type="text" name="pedido_tiny" value={form.pedido_tiny} onChange={handleChange} ref={firstInputRef} className={inputClass} placeholder="Ex: 3676" />
+                  <input type="text" id="edit-pedido-tiny" name="pedido_tiny" value={form.pedido_tiny} onChange={handleChange} ref={firstInputRef} className={inputClass} placeholder="Ex: 3676" />
                 </div>
               </div>
               <div>
-                <label className={labelClass}>Número NF</label>
+                <label htmlFor="edit-numero-nf" className={labelClass}>Número NF</label>
                 <div className="relative">
                   <FileText size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-secondary)]" />
-                  <input type="text" name="numero_nf" value={form.numero_nf} onChange={handleChange} className={inputClass} placeholder="Ex: 49464" />
+                  <input type="text" id="edit-numero-nf" name="numero_nf" value={form.numero_nf} onChange={handleChange} className={inputClass} placeholder="Ex: 49464" />
                 </div>
               </div>
               {!temParcelas && (
                 <div>
-                  <label className={labelClass}>Dígitos Boleto</label>
+                  <label htmlFor="edit-digitos-boleto" className={labelClass}>Dígitos Boleto</label>
                   <div className="relative">
                     <FileDigit size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-secondary)]" />
-                    <input type="text" name="digitos_boleto" value={form.digitos_boleto} onChange={handleChange} className={inputClass} placeholder="Ex: 33954" />
+                    <input type="text" id="edit-digitos-boleto" name="digitos_boleto" value={form.digitos_boleto} onChange={handleChange} className={inputClass} placeholder="Ex: 33954" />
                   </div>
                 </div>
               )}
@@ -316,25 +323,25 @@ export default function EditModal({ pedido, onClose, onSaved }) {
             <h3 className={sectionTitleClass}>Financeiro</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
-                <label className={labelClass}>Valor</label>
+                <label htmlFor="edit-valor" className={labelClass}>Valor</label>
                 <div className="relative">
                   <DollarSign size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-secondary)]" />
-                  <input type="text" inputMode="decimal" name="valor" value={form.valor} onChange={handleValorChange} className={inputClass} placeholder="0,00" />
+                  <input type="text" inputMode="decimal" id="edit-valor" name="valor" value={form.valor} onChange={handleValorChange} className={inputClass} placeholder="0,00" />
                 </div>
               </div>
               <div>
-                <label className={labelClass}>Nº de Parcelas</label>
+                <label htmlFor="edit-num-parcelas" className={labelClass}>Nº de Parcelas</label>
                 <div className="relative">
                   <Layers size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-secondary)]" />
-                  <input type="number" min="1" max={MAX_PARCELAS} value={form.num_parcelas} onChange={handleNumParcelasChange} className={`${inputClass} pr-4 pl-11`} />
+                  <input type="number" id="edit-num-parcelas" min="1" max={MAX_PARCELAS} value={form.num_parcelas} onChange={handleNumParcelasChange} className={`${inputClass} pr-4 pl-11`} />
                 </div>
               </div>
               {!temParcelas && (
                 <div>
-                  <label className={labelClass}>Vencimento</label>
+                  <label htmlFor="edit-vencimento" className={labelClass}>Vencimento</label>
                   <div className="relative">
                     <Calendar size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--color-text-secondary)]" />
-                    <input type="date" name="data_vencimento" value={form.data_vencimento} onChange={handleChange} className={inputClass} style={{ colorScheme: 'dark' }} />
+                    <input type="date" id="edit-vencimento" name="data_vencimento" value={form.data_vencimento} onChange={handleChange} className={inputClass} style={{ colorScheme: 'dark' }} />
                   </div>
                 </div>
               )}
@@ -342,7 +349,7 @@ export default function EditModal({ pedido, onClose, onSaved }) {
             
             {/* Parcelas Dinâmicas */}
             {temParcelas && (
-              <div className="mt-6 p-6 rounded-2xl bg-[#09090B] border border-[rgba(255,255,255,0.04)]">
+              <div className="mt-6 p-6 rounded-2xl bg-[var(--color-background)] border border-[rgba(255,255,255,0.04)]">
                 <div className="flex items-center justify-between mb-5">
                   <h4 className="text-[15px] font-bold text-white">Detalhamento das Parcelas</h4>
                   <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--color-accent-glow)] text-[var(--color-accent)] border border-[var(--color-accent)]/20">
@@ -351,7 +358,7 @@ export default function EditModal({ pedido, onClose, onSaved }) {
                 </div>
                 <div className="space-y-3">
                   {parcelas.map((parcela, idx) => (
-                    <div key={idx} className="flex flex-col md:flex-row gap-4 p-4 rounded-xl bg-[#171717] border border-[rgba(255,255,255,0.08)]">
+                    <div key={idx} className="flex flex-col md:flex-row gap-4 p-4 rounded-xl bg-[var(--color-card)] border border-[rgba(255,255,255,0.08)]">
                       <div className="flex items-center gap-3 md:w-32">
                         <span className="w-7 h-7 rounded-lg bg-[rgba(255,255,255,0.04)] flex items-center justify-center text-xs font-bold text-[var(--color-text-secondary)]">
                           {idx + 1}
@@ -361,11 +368,11 @@ export default function EditModal({ pedido, onClose, onSaved }) {
                       <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="relative">
                           <FileDigit size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-secondary)]" />
-                          <input type="text" value={parcela.digitos_boleto} onChange={(e) => handleParcelaChange(idx, 'digitos_boleto', e.target.value)} placeholder="Dígitos do Boleto" className={`${inputClass} !h-10 !text-sm pl-9`} />
+                          <input type="text" aria-label={`Dígitos do boleto da parcela ${idx + 1}`} value={parcela.digitos_boleto} onChange={(e) => handleParcelaChange(idx, 'digitos_boleto', e.target.value)} placeholder="Dígitos do Boleto" className={`${inputClass} !h-10 !text-sm pl-9`} />
                         </div>
                         <div className="relative">
                           <Calendar size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-secondary)]" />
-                          <input type="date" value={parcela.data_vencimento} onChange={(e) => handleParcelaChange(idx, 'data_vencimento', e.target.value)} className={`${inputClass} !h-10 !text-sm pl-9`} style={{ colorScheme: 'dark' }} />
+                          <input type="date" aria-label={`Vencimento da parcela ${idx + 1}`} value={parcela.data_vencimento} onChange={(e) => handleParcelaChange(idx, 'data_vencimento', e.target.value)} className={`${inputClass} !h-10 !text-sm pl-9`} style={{ colorScheme: 'dark' }} />
                         </div>
                       </div>
                     </div>
@@ -383,10 +390,10 @@ export default function EditModal({ pedido, onClose, onSaved }) {
                 const isActive = form.status === opt.value
                 return (
                   <button key={opt.value} type="button" onClick={() => setForm(prev => ({ ...prev, status: opt.value }))}
-                    className={`flex flex-col gap-3 p-5 rounded-xl border text-left transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#171717] focus:ring-[${opt.color}] ${
+                    className={`flex flex-col gap-3 p-5 rounded-xl border text-left transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--color-card)] focus:ring-[${opt.color}] ${
                       isActive 
-                        ? `bg-[#09090B] border-[${opt.color}] shadow-[0_4px_20px_${opt.color}25] scale-[1.02]`
-                        : `bg-[#09090B] border-[rgba(255,255,255,0.06)] hover:border-[rgba(255,255,255,0.15)]`
+                        ? `bg-[var(--color-background)] border-[${opt.color}] shadow-[0_4px_20px_${opt.color}25] scale-[1.02]`
+                        : `bg-[var(--color-background)] border-[rgba(255,255,255,0.06)] hover:border-[rgba(255,255,255,0.15)]`
                     }`}>
                     <div className="flex items-center justify-between w-full">
                       <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: opt.bg, color: opt.color }}>
@@ -403,27 +410,38 @@ export default function EditModal({ pedido, onClose, onSaved }) {
             </div>
           </section>
 
+          {/* Seção: Fotos (salvas na hora, fora do formulário) */}
+          <section>
+            <h3 className={sectionTitleClass}>Fotos</h3>
+            <p className="text-xs text-[var(--color-text-secondary)] mb-4">As fotos são salvas assim que você as adiciona.</p>
+            <Anexos pedidoId={pedido.id} onAlterado={onFotosAlteradas} />
+          </section>
+
           {/* Seção: Informações Adicionais */}
           <section>
             <h3 className={sectionTitleClass}>Informações Adicionais</h3>
             <div className="space-y-6">
               <div>
-                <label className={labelClass}>Observações</label>
-                <textarea name="observacoes" value={form.observacoes} onChange={handleChange}
+                <label htmlFor="edit-observacoes" className={labelClass}>Observações</label>
+                <textarea id="edit-observacoes" name="observacoes" value={form.observacoes} onChange={handleChange}
                   placeholder="Descreva detalhes importantes..."
                   className={`w-full min-h-[120px] p-4 rounded-xl text-[15px] text-white placeholder-[var(--color-text-secondary)]/50
-                    bg-[#09090B] border border-[rgba(255,255,255,0.08)] 
+                    bg-[var(--color-background)] border border-[rgba(255,255,255,0.08)] 
                     focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent-glow)] outline-none
                     transition-all duration-180 hover:border-[rgba(255,255,255,0.15)] resize-y`} />
               </div>
 
               {/* Modern Switch UI for Tanaka */}
               <div 
-                className="flex items-center justify-between p-5 rounded-xl bg-[#09090B] border border-[rgba(255,255,255,0.08)] cursor-pointer hover:border-[rgba(255,255,255,0.15)] transition-all group"
+                role="switch"
+                aria-checked={!!form.atencao}
+                tabIndex={0}
+                className="flex items-center justify-between p-5 rounded-xl bg-[var(--color-background)] border border-[rgba(255,255,255,0.08)] cursor-pointer hover:border-[rgba(255,255,255,0.15)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-all group"
                 onClick={() => setForm(prev => ({ ...prev, atencao: !prev.atencao }))}
+                onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setForm(prev => ({ ...prev, atencao: !prev.atencao })) } }}
               >
                 <div className="flex items-center gap-4">
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${form.atencao ? 'bg-[#EF4444]/15 text-[#EF4444]' : 'bg-[rgba(255,255,255,0.04)] text-[var(--color-text-secondary)]'}`}>
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${form.atencao ? 'bg-[var(--color-danger)]/15 text-[var(--color-danger)]' : 'bg-[rgba(255,255,255,0.04)] text-[var(--color-text-secondary)]'}`}>
                     <AlertTriangle size={20} />
                   </div>
                   <div>
@@ -432,7 +450,7 @@ export default function EditModal({ pedido, onClose, onSaved }) {
                   </div>
                 </div>
                 {/* Custom Switch element */}
-                <div className={`relative w-[52px] h-7 rounded-full transition-colors duration-300 ${form.atencao ? 'bg-[#EF4444]' : 'bg-[rgba(255,255,255,0.1)]'}`}>
+                <div className={`relative w-[52px] h-7 rounded-full transition-colors duration-300 ${form.atencao ? 'bg-[var(--color-danger)]' : 'bg-[rgba(255,255,255,0.1)]'}`}>
                   <div className={`absolute top-1 left-1 bg-white w-5 h-5 rounded-full shadow-sm transition-transform duration-300 ${form.atencao ? 'translate-x-6' : 'translate-x-0'}`} />
                 </div>
               </div>
@@ -443,13 +461,13 @@ export default function EditModal({ pedido, onClose, onSaved }) {
 
         {/* Footer */}
         <div className="px-8 py-5 border-t border-[rgba(255,255,255,0.06)] flex items-center justify-end gap-3 shrink-0">
-          <button type="button" onClick={onClose}
+          <button type="button" onClick={fechar}
             className="px-6 py-3 rounded-xl text-[15px] font-semibold text-[var(--color-text-secondary)] border border-[rgba(255,255,255,0.08)] hover:text-white hover:bg-[rgba(255,255,255,0.04)] transition-all">
             Cancelar
           </button>
           <button type="button" onClick={handleSubmit} disabled={loading}
             className="px-8 py-3 rounded-xl text-[15px] font-bold text-white transition-all flex items-center gap-2
-              bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] shadow-[0_4px_15px_rgba(124,58,237,0.3)] hover:shadow-[0_6px_25px_rgba(124,58,237,0.5)] disabled:opacity-50 disabled:shadow-none">
+              bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] disabled:opacity-50">
             {loading ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
             {loading ? 'Salvando...' : 'Salvar Alterações'}
           </button>

@@ -1,11 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 
   --color-background: #09090B;
-  --color-surface: #111827;
+  --color-surface: #101012;
+  --color-input: #0C0C0E;
   --color-card: #171717;
   --color-hover: #262626;
   
@@ -13,6 +13,8 @@
   
   --color-text-primary: #FFFFFF;
   --color-text-secondary: #A1A1AA;
+  --color-text-muted: #8F8F9A;
+  --color-text-soft: #D4D4D8;
 
   --color-accent: #7C3AED;
   --color-accent-hover: #8B5CF6;
@@ -29,10 +31,12 @@
 }
 
 /* Base styles */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 }
 
 html {
@@ -43,9 +47,22 @@ body {
   background-color: var(--color-background);
   color: var(--color-text-primary);
   font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+::selection {
+  background: var(--color-accent-glow);
+  color: var(--color-text-primary);
 }
 
 /* Custom scrollbar */
@@ -127,6 +144,29 @@ body {
 
 .animate-fade-out-down {
   animation: fadeOutDown 0.3s ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-fade-in-up,
+  .animate-fade-out-down,
+  .modal-backdrop,
+  .modal-content {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .stagger-1,
+  .stagger-2,
+  .stagger-3,
+  .stagger-4 {
+    animation-delay: 0ms;
+    opacity: 1;
+  }
 }
 
 .stagger-1 { animation-delay: 50ms; opacity: 0; }
