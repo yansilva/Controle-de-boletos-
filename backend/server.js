@@ -1,7 +1,4 @@
 const express = require('express');
-const cors = require('cors');
-const fs = require('fs');
-const path = require('path');
 const { initDB } = require('./db');
 const pedidosRoutes = require('./routes/pedidos');
 const anexosRoutes = require('./routes/anexos');
@@ -37,7 +34,8 @@ const csrfProtection = (req, res, next) => {
 };
 
 // Middlewares
-app.use(cors());
+// Sem CORS de propósito: a tela fala com o servidor pelo proxy do Vite (mesma origem).
+// Liberar CORS deixaria qualquer site aberto no navegador ler os boletos.
 app.use(express.json());
 app.use(csrfProtection);
 

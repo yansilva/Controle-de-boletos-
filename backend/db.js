@@ -129,9 +129,18 @@ async function initDB() {
 
 function saveDB() {
   if (db) {
-    const data = db.export();
-    const buffer = Buffer.from(data);
-    fs.writeFileSync(dbPath, buffer);
+    const buffer = Buffer.from(db.export());
+    // Grava num arquivo temporário e troca de uma vez: uma queda de energia no meio
+    // deixa o banco antigo inteiro, nunca um arquivo pela metade
+    const temporario = `${dbPath}.tmp`;
+    fs.writeFileSync(temporario, buffer);
+    try {
+      fs.renameSync(temporario, dbPath);
+    } catch (e) {
+      // No Windows a troca pode falhar se outro programa (antivírus) estiver lendo o banco
+      fs.writeFileSync(dbPath, buffer);
+      fs.rmSync(temporario, { force: true });
+    }
   }
 }
 
