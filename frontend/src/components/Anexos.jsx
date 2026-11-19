@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useModalFoco } from '../hooks/useModal'
 import { listarAnexos, enviarAnexo, excluirAnexo, urlAnexo } from '../api/pedidos'
 import { comprimirImagem } from '../api/imagens'
-import { Plus, Trash2, X, Loader2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, Trash2, X, Loader2, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize } from 'lucide-react'
 
 export const MAX_FOTOS_POR_TIPO = 6
 
@@ -256,12 +256,188 @@ export default function Anexos({ pedidoId, somenteLeitura = false, onAlterado })
   )
 }
 
+const ZOOM_MIN = 1
+const ZOOM_MAX = 4
+const ZOOM_PASSO = 0.5
+const VISTA_INICIAL = { zoom: ZOOM_MIN, x: 0, y: 0 }
+
+const botaoZoom = 'min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-lg flex items-center justify-center text-white border border-[rgba(255,255,255,0.16)] hover:bg-[rgba(255,255,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors disabled:opacity-30 disabled:pointer-events-none'
+
+const limitarZoom = (z) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100))
+const limitar = (v, min, max) => Math.min(max, Math.max(min, v))
+const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+
 // Visualizador em tela cheia. Vai para o body (portal) porque o diálogo de baixo usa transform,
 // que prenderia um position: fixed dentro da própria caixa.
 function VisualizadorFoto({ titulo, fotos, indice, onNavegar, onFechar }) {
   const caixaRef = useModalFoco()
   const foto = fotos[indice]
   const total = fotos.length
+  const fotoId = foto?.id
+  const [vista, setVista] = useState(VISTA_INICIAL)
+  const [arrastando, setArrastando] = useState(false)
+  const [animar, setAnimar] = useState(false)
+  const vistaRef = useRef(VISTA_INICIAL)
+  const areaRef = useRef(null)
+  const ponteiros = useRef(new Map())
+  const arrasto = useRef(null)
+  const pinca = useRef(null)
+  const gesto = useRef({ moveu: false, x: 0, y: 0 })
+  const toque = useRef({ t: 0, x: 0, y: 0 })
+  const ultimoToque = useRef(0)
+
+  // Teclas tratadas na fase de captura da janela: clicar ou arrastar a foto tira o foco do
+  // visualizador, e sem isso o Esc chegava ao modal de baixo e fechava os dois
+  const teclaRef = useRef(null)
+  useEffect(() => {
+    const onKey = (e) => teclaRef.current?.(e)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
+
+  // Volta ao zoom inicial quando a foto muda
+  useEffect(() => {
+    vistaRef.current = VISTA_INICIAL
+    setVista(VISTA_INICIAL)
+    setAnimar(false)
+  }, [fotoId])
+
+  // Roda do mouse: registrado sem passive para poder impedir a rolagem da página
+  useEffect(() => {
+    const el = areaRef.current
+    if (!el) return undefined
+    function onWheel(e) {
+      e.preventDefault()
+      setAnimar(false)
+      const p = centroDe(e.clientX, e.clientY)
+      zoomEm(vistaRef.current.zoom + (e.deltaY < 0 ? 0.25 : -0.25), p.x, p.y)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  })
+
+  function aplicar(nova) {
+    vistaRef.current = nova
+    setVista(nova)
+  }
+
+  // Limita o deslocamento para a imagem não sair inteira da área
+  function comLimite(zoom, x, y) {
+    const mx = ((zoom - 1) * (areaRef.current?.clientWidth || 0)) / 2
+    const my = ((zoom - 1) * (areaRef.current?.clientHeight || 0)) / 2
+    return { zoom, x: limitar(x, -mx, mx), y: limitar(y, -my, my) }
+  }
+
+  // Posição do ponteiro em relação ao centro da área
+  function centroDe(clientX, clientY) {
+    const r = areaRef.current.getBoundingClientRect()
+    return { x: clientX - r.left - r.width / 2, y: clientY - r.top - r.height / 2 }
+  }
+
+  // Muda o zoom mantendo parado o ponto (px, py) sob o cursor ou o meio dos dedos
+  function zoomEm(alvo, px = 0, py = 0) {
+    const { zoom: z1, x, y } = vistaRef.current
+    const z2 = limitarZoom(alvo)
+    const f = z2 / z1
+    aplicar(comLimite(z2, px - f * (px - x), py - f * (py - y)))
+  }
+
+  function ajustarZoom(delta) {
+    setAnimar(true)
+    zoomEm(vistaRef.current.zoom + delta)
+  }
+
+  function ajustarTela() {
+    setAnimar(true)
+    aplicar(comLimite(ZOOM_MIN, 0, 0))
+  }
+
+  function alternarZoom(p) {
+    if (vistaRef.current.zoom > ZOOM_MIN) {
+      ajustarTela()
+    } else {
+      setAnimar(true)
+      zoomEm(2.5, p.x, p.y)
+    }
+  }
+
+  function atualizarArrastando() {
+    setArrastando(ponteiros.current.size > 0 && (vistaRef.current.zoom > ZOOM_MIN || ponteiros.current.size > 1))
+  }
+
+  function iniciarArrasto(x, y) {
+    const v = vistaRef.current
+    arrasto.current = v.zoom > ZOOM_MIN ? { x, y, baseX: v.x, baseY: v.y } : null
+  }
+
+  function pontoAbaixo(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    setAnimar(false)
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    ponteiros.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (ponteiros.current.size === 1) gesto.current = { moveu: false, x: e.clientX, y: e.clientY }
+    if (ponteiros.current.size === 2) {
+      const [a, b] = ponteiros.current.values()
+      pinca.current = { dist: distancia(a, b) || 1, zoom: vistaRef.current.zoom }
+      arrasto.current = null
+      gesto.current.moveu = true
+    } else {
+      iniciarArrasto(e.clientX, e.clientY)
+    }
+    atualizarArrastando()
+  }
+
+  function pontoMovido(e) {
+    if (!ponteiros.current.has(e.pointerId)) return
+    ponteiros.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (ponteiros.current.size >= 2 && pinca.current) {
+      const [a, b] = ponteiros.current.values()
+      const meio = centroDe((a.x + b.x) / 2, (a.y + b.y) / 2)
+      zoomEm(pinca.current.zoom * distancia(a, b) / pinca.current.dist, meio.x, meio.y)
+      return
+    }
+    const g = gesto.current
+    if (Math.abs(e.clientX - g.x) + Math.abs(e.clientY - g.y) > 8) g.moveu = true
+    const a = arrasto.current
+    if (!a) return
+    const v = vistaRef.current
+    aplicar(comLimite(v.zoom, v.x + e.clientX - a.x, v.y + e.clientY - a.y))
+    arrasto.current = { ...a, x: e.clientX, y: e.clientY, baseX: vistaRef.current.x, baseY: vistaRef.current.y }
+  }
+
+  // Toque: dois toques rápidos no mesmo lugar alternam o zoom
+  function tocar(e) {
+    const agora = Date.now()
+    ultimoToque.current = agora
+    const anterior = toque.current
+    if (agora - anterior.t < 300 && Math.hypot(e.clientX - anterior.x, e.clientY - anterior.y) < 30) {
+      toque.current = { t: 0, x: 0, y: 0 }
+      alternarZoom(centroDe(e.clientX, e.clientY))
+    } else {
+      toque.current = { t: agora, x: e.clientX, y: e.clientY }
+    }
+  }
+
+  function pontoSoltado(e) {
+    if (!ponteiros.current.delete(e.pointerId)) return
+    pinca.current = null
+    arrasto.current = null
+    if (ponteiros.current.size === 0 && e.type === 'pointerup' && e.pointerType === 'touch' && !gesto.current.moveu) {
+      tocar(e)
+    }
+    if (ponteiros.current.size === 1) {
+      const [p] = ponteiros.current.values()
+      iniciarArrasto(p.x, p.y)
+    }
+    atualizarArrastando()
+  }
+
+  function duploClique(e) {
+    // Depois de um toque, o navegador pode disparar dblclick: não alterna duas vezes
+    if (Date.now() - ultimoToque.current < 600) return
+    setAnimar(true)
+    alternarZoom(centroDe(e.clientX, e.clientY))
+  }
 
   function handleKeyDown(e) {
     if (e.key === 'Escape') {
@@ -274,15 +450,28 @@ function VisualizadorFoto({ titulo, fotos, indice, onNavegar, onFechar }) {
     } else if (e.key === 'ArrowRight') {
       e.stopPropagation()
       if (indice < total - 1) { e.preventDefault(); onNavegar(1) }
+    } else if (e.key === '+' || e.key === '=') {
+      e.stopPropagation()
+      e.preventDefault()
+      ajustarZoom(ZOOM_PASSO)
+    } else if (e.key === '-') {
+      e.stopPropagation()
+      e.preventDefault()
+      ajustarZoom(-ZOOM_PASSO)
+    } else if (e.key === '0') {
+      e.stopPropagation()
+      e.preventDefault()
+      ajustarTela()
     }
   }
+  teclaRef.current = handleKeyDown
 
   if (!foto) return null
 
   return createPortal(
     <div className="fixed inset-0 z-[300] flex items-center justify-center p-3 md:p-6 bg-[rgba(0,0,0,0.92)]" onClick={onFechar}>
-      <div ref={caixaRef} role="dialog" aria-modal="true" aria-label="Foto ampliada"
-        onKeyDown={handleKeyDown} onClick={(e) => e.stopPropagation()}
+      <div ref={caixaRef} role="dialog" aria-modal="true" aria-label="Foto ampliada" aria-describedby="dica-zoom"
+        onClick={(e) => e.stopPropagation()}
         className="relative w-full h-full max-w-5xl flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3 shrink-0">
           <p className="text-sm font-semibold text-white">{titulo} {indice + 1} de {total}</p>
@@ -299,15 +488,35 @@ function VisualizadorFoto({ titulo, fotos, indice, onNavegar, onFechar }) {
             <ChevronLeft size={24} aria-hidden="true" />
           </button>
 
-          <div className="relative flex-1 min-w-0 h-full">
-            <img key={foto.id} src={urlAnexo(foto.id)} alt={`${titulo} ${indice + 1} de ${total}`}
-              className="absolute inset-0 w-full h-full object-contain" />
+          <div ref={areaRef} title="Use a roda do mouse, duplo clique ou pinça para aproximar"
+            onPointerDown={pontoAbaixo} onPointerMove={pontoMovido} onPointerUp={pontoSoltado} onPointerCancel={pontoSoltado}
+            onDoubleClick={duploClique}
+            className={`relative flex-1 min-w-0 h-full overflow-hidden touch-none select-none ${vista.zoom > ZOOM_MIN ? (arrastando ? 'cursor-grabbing' : 'cursor-grab') : ''}`}>
+            <img key={foto.id} src={urlAnexo(foto.id)} alt={`${titulo} ${indice + 1} de ${total}`} draggable={false}
+              style={{ transform: `translate(${vista.x}px, ${vista.y}px) scale(${vista.zoom})` }}
+              className={`absolute inset-0 w-full h-full object-contain ${animar && !arrastando ? 'transition-transform duration-200 motion-reduce:transition-none' : ''}`} />
           </div>
 
           <button type="button" onClick={() => onNavegar(1)} disabled={indice >= total - 1} aria-label="Próxima foto"
             className="shrink-0 min-h-11 min-w-11 md:min-h-10 md:min-w-10 rounded-full flex items-center justify-center text-white bg-[rgba(255,255,255,0.08)] hover:bg-[rgba(255,255,255,0.16)] disabled:opacity-30 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors">
             <ChevronRight size={24} aria-hidden="true" />
           </button>
+        </div>
+
+        <div role="toolbar" aria-label="Zoom da foto" className="shrink-0 flex items-center justify-center gap-2">
+          <button type="button" onClick={() => ajustarZoom(-ZOOM_PASSO)} disabled={vista.zoom <= ZOOM_MIN}
+            aria-label="Diminuir zoom" title="Diminuir zoom" className={botaoZoom}>
+            <ZoomOut size={18} aria-hidden="true" />
+          </button>
+          <span className="min-w-14 text-center text-sm font-semibold text-white tabular-nums">{Math.round(vista.zoom * 100)}%</span>
+          <button type="button" onClick={() => ajustarZoom(ZOOM_PASSO)} disabled={vista.zoom >= ZOOM_MAX}
+            aria-label="Aumentar zoom" title="Aumentar zoom" className={botaoZoom}>
+            <ZoomIn size={18} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={ajustarTela} aria-label="Ajustar à tela" title="Ajustar à tela" className={botaoZoom}>
+            <Maximize size={18} aria-hidden="true" />
+          </button>
+          <p id="dica-zoom" className="sr-only">Use a roda do mouse, duplo clique ou pinça para aproximar</p>
         </div>
       </div>
     </div>,

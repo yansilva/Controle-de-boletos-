@@ -200,8 +200,8 @@ export default function Quadro() {
   const dataBr = (iso) => iso.split('-').reverse().join('/')
   const chips = [
     filtros.busca && { chave: 'busca', rotulo: `Busca: ${filtros.busca}` },
-    filtros.data_inicio && { chave: 'data_inicio', rotulo: `A partir de ${dataBr(filtros.data_inicio)}` },
-    filtros.data_fim && { chave: 'data_fim', rotulo: `Até ${dataBr(filtros.data_fim)}` },
+    filtros.data_inicio && { chave: 'data_inicio', rotulo: `Vence a partir de ${dataBr(filtros.data_inicio)}` },
+    filtros.data_fim && { chave: 'data_fim', rotulo: `Vence até ${dataBr(filtros.data_fim)}` },
     filtros.valor_min && { chave: 'valor_min', rotulo: `Valor mín. ${formatarValor(Number(filtros.valor_min))}` },
     filtros.valor_max && { chave: 'valor_max', rotulo: `Valor máx. ${formatarValor(Number(filtros.valor_max))}` },
   ].filter(Boolean)

@@ -85,7 +85,7 @@ export default function FilterBar({ onFilter, onClear, valores }) {
           style={{ animation: 'scaleIn 0.2s ease-out' }}>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="space-y-1">
-              <label htmlFor="filter-data-inicio" className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Data Início</label>
+              <label htmlFor="filter-data-inicio" className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Vence de</label>
               <input
                 id="filter-data-inicio"
                 type="date"
@@ -97,7 +97,7 @@ export default function FilterBar({ onFilter, onClear, valores }) {
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor="filter-data-fim" className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Data Fim</label>
+              <label htmlFor="filter-data-fim" className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Vence até</label>
               <input
                 id="filter-data-fim"
                 type="date"

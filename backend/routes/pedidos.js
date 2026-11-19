@@ -36,8 +36,23 @@ function runSQL(sql, params = []) {
   return lastId;
 }
 
+// Agrupa várias gravações: ou todas valem, ou nenhuma (ROLLBACK). O arquivo é salvo uma vez, no fim.
+// Sem isso, uma falha no meio de "apaga as parcelas e insere de novo" deixava o pedido sem parcelas.
+function emTransacao(fn) {
+  const db = getDB();
+  db.run('BEGIN');
+  try {
+    const resultado = fn(db);
+    db.run('COMMIT');
+    saveDB();
+    return resultado;
+  } catch (error) {
+    db.run('ROLLBACK');
+    throw error;
+  }
+}
+
 function getLastInsertId() {
-  // Mantido por compatibilidade, mas prefira usar o retorno de runSQL()
   const db = getDB();
   const stmt = db.prepare('SELECT last_insert_rowid() as id');
   stmt.step();
@@ -54,14 +69,14 @@ function getParcelas(pedidoId) {
   );
 }
 
-// Helper para salvar parcelas de um pedido
-function saveParcelas(pedidoId, parcelas) {
+// Helper para salvar parcelas de um pedido; roda dentro de emTransacao, que salva o arquivo no fim
+function saveParcelas(db, pedidoId, parcelas) {
   // Deletar parcelas existentes
-  runSQL('DELETE FROM pedido_parcelas WHERE pedido_id = ?', [pedidoId]);
+  db.run('DELETE FROM pedido_parcelas WHERE pedido_id = ?', [pedidoId]);
   // Inserir novas parcelas
   if (parcelas && Array.isArray(parcelas)) {
     parcelas.forEach((p) => {
-      runSQL(
+      db.run(
         'INSERT INTO pedido_parcelas (pedido_id, numero_parcela, digitos_boleto, data_vencimento) VALUES (?, ?, ?, ?)',
         [pedidoId, p.numero_parcela, p.digitos_boleto || null, p.data_vencimento || null]
       );
@@ -196,14 +211,17 @@ router.get('/', (req, res) => {
       params.push(status);
     }
 
-    if (data_inicio) {
-      sql += ' AND criado_em >= ?';
-      params.push(data_inicio);
-    }
-
-    if (data_fim) {
-      sql += ' AND criado_em <= ?';
-      params.push(data_fim + ' 23:59:59');
+    // Período de vencimento: vale a data do pedido ou a de qualquer parcela (o boleto parcelado
+    // aparece em todo mês em que tem parcela). Antes filtrava pela data de cadastro.
+    if (data_inicio || data_fim) {
+      const noPeriodo = (coluna) => [
+        data_inicio ? `${coluna} >= ?` : null,
+        data_fim ? `${coluna} <= ?` : null,
+      ].filter(Boolean).join(' AND ');
+      const limites = [data_inicio, data_fim].filter(Boolean);
+      sql += ` AND ((pedidos.data_vencimento IS NOT NULL AND pedidos.data_vencimento != '' AND ${noPeriodo('pedidos.data_vencimento')})
+        OR EXISTS (SELECT 1 FROM pedido_parcelas pp WHERE pp.pedido_id = pedidos.id AND pp.data_vencimento IS NOT NULL AND pp.data_vencimento != '' AND ${noPeriodo('pp.data_vencimento')}))`;
+      params.push(...limites, ...limites);
     }
 
     if (valor_min) {
@@ -338,23 +356,28 @@ router.post('/', (req, res) => {
     const statusFinal = status && STATUSES_VALIDOS.includes(status) ? status : 'falta_dda';
     const atencaoFinal = atencao ? 1 : 0;
 
-    const lastId = runSQL(
-      `INSERT INTO pedidos (pedido_tiny, numero_nf, digitos_boleto, valor, data_vencimento, observacoes, parcelamento, status, atencao, produtor)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [pedido_tiny, numero_nf, digitos_boleto || null, parseFloat(valor), data_vencimento || null, observacoes || null, parcelamento || null, statusFinal, atencaoFinal, produtor || null]
-    );
+    // Pedido, parcelas e histórico entram juntos: se algo falhar, nada fica gravado pela metade
+    const lastId = emTransacao((db) => {
+      db.run(
+        `INSERT INTO pedidos (pedido_tiny, numero_nf, digitos_boleto, valor, data_vencimento, observacoes, parcelamento, status, atencao, produtor)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [pedido_tiny, numero_nf, digitos_boleto || null, parseFloat(valor), data_vencimento || null, observacoes || null, parcelamento || null, statusFinal, atencaoFinal, produtor || null]
+      );
+      const novoId = getLastInsertId();
 
-    // Salvar parcelas se existirem
-    if (parcelas && Array.isArray(parcelas) && parcelas.length > 0) {
-      saveParcelas(lastId, parcelas);
-    }
+      // Salvar parcelas se existirem
+      if (parcelas && Array.isArray(parcelas) && parcelas.length > 0) {
+        saveParcelas(db, novoId, parcelas);
+      }
 
-    // Registrar no histórico
-    runSQL(
-      `INSERT INTO pedido_historico (pedido_id, status_anterior, status_novo)
-       VALUES (?, NULL, ?)`,
-      [lastId, statusFinal]
-    );
+      // Registrar no histórico
+      db.run(
+        `INSERT INTO pedido_historico (pedido_id, status_anterior, status_novo)
+         VALUES (?, NULL, ?)`,
+        [novoId, statusFinal]
+      );
+      return novoId;
+    });
 
     const novoPedido = queryOne('SELECT * FROM pedidos WHERE id = ?', [lastId]);
     novoPedido.parcelas = getParcelas(lastId);
@@ -383,26 +406,29 @@ router.put('/:id', (req, res) => {
     const statusFinal = status && STATUSES_VALIDOS.includes(status) ? status : pedidoAtual.status;
     const atencaoFinal = atencao !== undefined ? (atencao ? 1 : 0) : pedidoAtual.atencao;
 
-    runSQL(
-      `UPDATE pedidos
-       SET pedido_tiny = ?, numero_nf = ?, digitos_boleto = ?, valor = ?, data_vencimento = ?, observacoes = ?, parcelamento = ?, status = ?, atencao = ?, produtor = ?, atualizado_em = datetime('now', 'localtime')
-       WHERE id = ?`,
-      [pedido_tiny, numero_nf, digitos_boleto || null, parseFloat(valor), data_vencimento || null, observacoes || null, parcelamento || null, statusFinal, atencaoFinal, produtor || null, id]
-    );
-
-    // Atualizar parcelas
-    if (parcelas !== undefined) {
-      saveParcelas(id, parcelas || []);
-    }
-
-    // Registrar mudança de status no histórico se mudou
-    if (pedidoAtual.status !== statusFinal) {
-      runSQL(
-        `INSERT INTO pedido_historico (pedido_id, status_anterior, status_novo)
-         VALUES (?, ?, ?)`,
-        [id, pedidoAtual.status, statusFinal]
+    // Pedido, parcelas e histórico mudam juntos: se algo falhar, o pedido fica como estava
+    emTransacao((db) => {
+      db.run(
+        `UPDATE pedidos
+         SET pedido_tiny = ?, numero_nf = ?, digitos_boleto = ?, valor = ?, data_vencimento = ?, observacoes = ?, parcelamento = ?, status = ?, atencao = ?, produtor = ?, atualizado_em = datetime('now', 'localtime')
+         WHERE id = ?`,
+        [pedido_tiny, numero_nf, digitos_boleto || null, parseFloat(valor), data_vencimento || null, observacoes || null, parcelamento || null, statusFinal, atencaoFinal, produtor || null, id]
       );
-    }
+
+      // Atualizar parcelas
+      if (parcelas !== undefined) {
+        saveParcelas(db, id, parcelas || []);
+      }
+
+      // Registrar mudança de status no histórico se mudou
+      if (pedidoAtual.status !== statusFinal) {
+        db.run(
+          `INSERT INTO pedido_historico (pedido_id, status_anterior, status_novo)
+           VALUES (?, ?, ?)`,
+          [id, pedidoAtual.status, statusFinal]
+        );
+      }
+    });
 
     const pedidoAtualizado = queryOne('SELECT * FROM pedidos WHERE id = ?', [id]);
     pedidoAtualizado.parcelas = getParcelas(id);
