@@ -5,6 +5,30 @@ const { removerAnexosDosPedidos } = require('./anexos');
 
 const STATUSES_VALIDOS = ['falta_dda', 'aguardando_dda', 'dda_lancado', 'concluido'];
 
+// Data de vencimento: vazia (sem vencimento) ou AAAA-MM-DD real. Ex.: 2026-02-30 é recusada.
+// Devolve true quando a data é inválida.
+function dataInvalida(valor) {
+  if (valor === null || valor === undefined || valor === '') return false;
+  if (typeof valor !== 'string') return true;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
+  if (!m) return true;
+  const [ano, mes, dia] = m.slice(1).map(Number);
+  const d = new Date(Date.UTC(ano, mes - 1, dia));
+  return d.getUTCFullYear() !== ano || d.getUTCMonth() !== mes - 1 || d.getUTCDate() !== dia;
+}
+
+// Procura a primeira data inválida no pedido e nas parcelas. Devolve o valor recusado, ou undefined se tudo estiver certo.
+function primeiraDataInvalida(dataPedido, parcelas) {
+  if (dataInvalida(dataPedido)) return dataPedido;
+  if (Array.isArray(parcelas)) {
+    for (const p of parcelas) {
+      const valor = p ? p.data_vencimento : undefined;
+      if (dataInvalida(valor)) return valor;
+    }
+  }
+  return undefined;
+}
+
 // Helper para converter resultado sql.js para array de objetos
 function queryAll(sql, params = []) {
   const db = getDB();
@@ -353,6 +377,11 @@ router.post('/', (req, res) => {
       return res.status(400).json({ error: 'Todos os campos obrigatórios devem ser preenchidos' });
     }
 
+    const dataErro = primeiraDataInvalida(data_vencimento, parcelas);
+    if (dataErro !== undefined) {
+      return res.status(400).json({ error: `Data de vencimento inválida: ${dataErro}` });
+    }
+
     const statusFinal = status && STATUSES_VALIDOS.includes(status) ? status : 'falta_dda';
     const atencaoFinal = atencao ? 1 : 0;
 
@@ -401,6 +430,11 @@ router.put('/:id', (req, res) => {
 
     if (!pedido_tiny || !numero_nf || valor === undefined || valor === null) {
       return res.status(400).json({ error: 'Todos os campos obrigatórios devem ser preenchidos' });
+    }
+
+    const dataErro = primeiraDataInvalida(data_vencimento, parcelas);
+    if (dataErro !== undefined) {
+      return res.status(400).json({ error: `Data de vencimento inválida: ${dataErro}` });
     }
 
     const statusFinal = status && STATUSES_VALIDOS.includes(status) ? status : pedidoAtual.status;

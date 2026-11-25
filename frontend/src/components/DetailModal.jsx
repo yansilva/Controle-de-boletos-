@@ -238,12 +238,12 @@ export default function DetailModal({ pedido, onClose, onEdit, onFotosAlteradas 
         {/* Footer */}
         <div className="px-8 py-5 border-t border-[rgba(255,255,255,0.06)] flex items-center justify-end gap-3 shrink-0">
           <button onClick={onClose}
-            className="px-6 py-2.5 rounded-xl text-[14px] font-semibold text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.04)] transition-all">
+            className="min-h-11 px-6 py-2.5 rounded-xl text-[14px] font-semibold text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.04)] transition-all">
             Fechar
           </button>
           {onEdit && (
             <button onClick={onEdit}
-              className="px-6 py-2.5 rounded-xl text-[14px] font-bold text-white transition-all flex items-center gap-2
+              className="min-h-11 px-6 py-2.5 rounded-xl text-[14px] font-bold text-white transition-all flex items-center gap-2
                 bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)]">
               <Edit size={16} />
               Editar Pedido
