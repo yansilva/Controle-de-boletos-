@@ -55,7 +55,7 @@ export default function DetailModal({ pedido, onClose, onEdit, onFotosAlteradas 
         {/* Header - Resumo Rápido */}
         <div className="px-8 pt-8 pb-6 border-b border-[rgba(255,255,255,0.06)] relative shrink-0">
           <button onClick={onClose} aria-label="Fechar"
-            className="absolute top-6 right-6 w-10 h-10 rounded-xl flex items-center justify-center text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.06)] transition-all">
+            className="absolute top-6 right-6 w-11 h-11 rounded-xl flex items-center justify-center text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.06)] transition-all">
             <X size={20} />
           </button>
 
