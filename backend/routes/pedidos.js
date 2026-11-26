@@ -29,6 +29,12 @@ function primeiraDataInvalida(dataPedido, parcelas) {
   return undefined;
 }
 
+// Dígitos do boleto são obrigatórios só quando não há parcelamento (menos de 2 parcelas).
+// Com 2 ou mais parcelas, cada parcela tem os seus dígitos e o pedido pode ficar sem.
+function digitosObrigatorios(parcelas) {
+  return !(Array.isArray(parcelas) && parcelas.length >= 2);
+}
+
 // Helper para converter resultado sql.js para array de objetos
 function queryAll(sql, params = []) {
   const db = getDB();
@@ -377,6 +383,10 @@ router.post('/', (req, res) => {
       return res.status(400).json({ error: 'Todos os campos obrigatórios devem ser preenchidos' });
     }
 
+    if (digitosObrigatorios(parcelas) && !digitos_boleto) {
+      return res.status(400).json({ error: 'Informe os dígitos do boleto' });
+    }
+
     const dataErro = primeiraDataInvalida(data_vencimento, parcelas);
     if (dataErro !== undefined) {
       return res.status(400).json({ error: `Data de vencimento inválida: ${dataErro}` });
@@ -390,7 +400,7 @@ router.post('/', (req, res) => {
       db.run(
         `INSERT INTO pedidos (pedido_tiny, numero_nf, digitos_boleto, valor, data_vencimento, observacoes, parcelamento, status, atencao, produtor)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [pedido_tiny, numero_nf, digitos_boleto || null, parseFloat(valor), data_vencimento || null, observacoes || null, parcelamento || null, statusFinal, atencaoFinal, produtor || null]
+        [pedido_tiny, numero_nf, digitos_boleto || '', parseFloat(valor), data_vencimento || null, observacoes || null, parcelamento || null, statusFinal, atencaoFinal, produtor || null]
       );
       const novoId = getLastInsertId();
 
@@ -432,6 +442,10 @@ router.put('/:id', (req, res) => {
       return res.status(400).json({ error: 'Todos os campos obrigatórios devem ser preenchidos' });
     }
 
+    if (digitosObrigatorios(parcelas) && !digitos_boleto) {
+      return res.status(400).json({ error: 'Informe os dígitos do boleto' });
+    }
+
     const dataErro = primeiraDataInvalida(data_vencimento, parcelas);
     if (dataErro !== undefined) {
       return res.status(400).json({ error: `Data de vencimento inválida: ${dataErro}` });
@@ -446,7 +460,7 @@ router.put('/:id', (req, res) => {
         `UPDATE pedidos
          SET pedido_tiny = ?, numero_nf = ?, digitos_boleto = ?, valor = ?, data_vencimento = ?, observacoes = ?, parcelamento = ?, status = ?, atencao = ?, produtor = ?, atualizado_em = datetime('now', 'localtime')
          WHERE id = ?`,
-        [pedido_tiny, numero_nf, digitos_boleto || null, parseFloat(valor), data_vencimento || null, observacoes || null, parcelamento || null, statusFinal, atencaoFinal, produtor || null, id]
+        [pedido_tiny, numero_nf, digitos_boleto || '', parseFloat(valor), data_vencimento || null, observacoes || null, parcelamento || null, statusFinal, atencaoFinal, produtor || null, id]
       );
 
       // Atualizar parcelas
