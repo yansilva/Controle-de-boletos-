@@ -169,6 +169,15 @@ h3 {
   }
 }
 
+/* Alto contraste (forced-colors): o box-shadow do ring some, então o foco vira contorno de sistema.
+   !important vence os outline-none do Tailwind. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid CanvasText !important;
+    outline-offset: 2px !important;
+  }
+}
+
 .stagger-1 { animation-delay: 50ms; opacity: 0; }
 .stagger-2 { animation-delay: 100ms; opacity: 0; }
 .stagger-3 { animation-delay: 150ms; opacity: 0; }
