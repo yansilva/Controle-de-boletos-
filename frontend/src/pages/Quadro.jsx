@@ -7,7 +7,7 @@ import DetailModal from '../components/DetailModal'
 import HistoricoModal from '../components/HistoricoModal'
 import { listarPedidos, excluirPedido, atualizarAtencao, formatarValor } from '../api/pedidos'
 import { useModalFoco } from '../hooks/useModal'
-import { Trash2, AlertCircle, CheckCircle2, Loader2, XCircle, X, RefreshCw } from 'lucide-react'
+import { Trash2, AlertCircle, Loader2, X, RefreshCw } from 'lucide-react'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 
@@ -19,14 +19,12 @@ export default function Quadro() {
   const [viewPedido, setViewPedido] = useState(null)
   const [historicoPedido, setHistoricoPedido] = useState(null)
   const [deleteConfirm, setDeleteConfirm] = useState(null)
-  const [toast, setToast] = useState(null)
   const caixaExclusaoRef = useModalFoco(!!deleteConfirm)
   const [erroCarga, setErroCarga] = useState(false)
   const [buscaTexto, setBuscaTexto] = useState('')
   // Lista completa (sem filtros), usada só no resumo do topo enquanto há filtro ativo
   const [resumoCompleto, setResumoCompleto] = useState(null)
   const buscaTimeout = useRef(null)
-  const toastTimers = useRef([])
   const [atualizadoEm, setAtualizadoEm] = useState(null)
   const [atualizando, setAtualizando] = useState(false)
 
@@ -183,15 +181,9 @@ export default function Quadro() {
     }
   }
 
-  // `acao` ({ rotulo, onClick }) mostra um botão no aviso, como o "Desfazer" depois de mover um boleto
+  // Avisos vão para o Aviso do Layout (mesmo componente da tela Hoje). `acao` ({ rotulo, onClick }) é o botão, como "Desfazer"
   function showToast(message, type, acao) {
-    toastTimers.current.forEach(clearTimeout)
-    const duracao = acao ? 15000 : type === 'error' ? 8000 : 2500
-    setToast({ message, type, acao })
-    toastTimers.current = [
-      setTimeout(() => setToast(prev => prev ? { ...prev, exiting: true } : null), duracao),
-      setTimeout(() => setToast(null), duracao + 300),
-    ]
+    window.dispatchEvent(new CustomEvent('mostrar-aviso', { detail: { mensagem: message, tipo: type === 'error' ? 'error' : 'success', acao } }))
   }
 
   const totalPedidos = pedidos.length
@@ -384,34 +376,6 @@ export default function Quadro() {
       </div>
     )}
 
-    {/* Regiões ao vivo persistentes: anunciam o toast para leitores de tela */}
-    <div role="status" aria-live="polite" className="sr-only">
-      {toast?.type === 'success' ? toast.message : ''}
-    </div>
-    <div role="alert" aria-live="assertive" className="sr-only">
-      {toast && toast.type !== 'success' ? toast.message : ''}
-    </div>
-
-    {/* Toast Animado */}
-    {toast && (
-      <div aria-hidden={toast.acao ? undefined : 'true'} className={`fixed bottom-8 right-8 z-50 px-6 py-4 rounded-xl text-sm font-medium shadow-2xl flex items-center gap-3 border ${
-        toast.type === 'success' 
-          ? 'bg-[var(--color-card)] text-[var(--color-success)] border-[var(--color-success)]/40' 
-          : 'bg-[var(--color-card)] text-[var(--color-danger)] border-[var(--color-danger)]/40'
-      } ${toast.exiting ? 'animate-fade-out-down' : 'animate-fade-in-up'}`}>
-        {toast.type === 'success' ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
-        {toast.message}
-        {toast.acao && (
-          <button
-            type="button"
-            onClick={() => { const fazer = toast.acao.onClick; setToast(null); fazer() }}
-            className="ml-2 min-h-11 md:min-h-8 px-3 rounded-lg text-sm font-semibold text-white bg-[rgba(255,255,255,0.12)] hover:bg-[rgba(255,255,255,0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white transition-colors"
-          >
-            {toast.acao.rotulo}
-          </button>
-        )}
-      </div>
-    )}
     </>
   )
 }

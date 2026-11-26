@@ -1,19 +1,20 @@
 import { NavLink, useLocation } from 'react-router'
 import { useState, useEffect } from 'react'
-import { 
-  LayoutDashboard, Kanban, Plus, Search, Archive
+import {
+  CalendarCheck, Kanban, Plus, Search, Archive
 } from 'lucide-react'
 import CadastroPedido from './CadastroPedido'
 import { Skiper92 } from './v1/skiper92'
 import DetailModal from './DetailModal'
 import EditModal from './EditModal'
+import Aviso from './Aviso'
 
 // ⌘ só faz sentido no Mac; nos demais sistemas o atalho é Ctrl+K
 const ATALHO_BUSCA = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 
 const navItems = [
-  { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/quadro', label: 'Kanban', icon: Kanban },
+  { path: '/', label: 'Hoje', icon: CalendarCheck },
+  { path: '/quadro', label: 'Quadro', icon: Kanban },
   { path: '/arquivados', label: 'Arquivados', icon: Archive },
 ]
 
@@ -49,7 +50,7 @@ return (
 
           {/* Logo + Nav */}
           <div className="flex items-center gap-3 md:gap-6">
-            <NavLink to="/" aria-label="Controle DDA, ir para o Dashboard" className="flex items-center gap-2.5 group rounded-md max-md:min-h-11 max-md:min-w-10 max-md:justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">
+            <NavLink to="/" aria-label="Controle DDA, ir para Hoje" className="flex items-center gap-2.5 group rounded-md max-md:min-h-11 max-md:min-w-11 max-md:justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">
               <div className="w-7 h-7 rounded-lg flex items-center justify-center text-white font-bold text-xs bg-[var(--color-accent)]">
                 D
               </div>
@@ -65,7 +66,7 @@ return (
                     to={path}
                     aria-label={label}
                     title={label}
-                    className={`relative px-3.5 py-1.5 max-md:min-h-11 max-md:min-w-10 max-md:justify-center rounded-md text-sm font-medium transition-all flex items-center gap-1.5 ${
+                    className={`relative px-3.5 py-1.5 max-md:min-h-11 max-md:min-w-11 max-md:justify-center rounded-md text-sm font-medium transition-all flex items-center gap-1.5 ${
                       isActive 
                         ? 'text-white bg-[rgba(255,255,255,0.06)]' 
                         : 'text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.04)]'
@@ -103,30 +104,43 @@ return (
             {/* Mobile Search Icon */}
             <button
               onClick={() => setShowSearch(true)}
-              className="xl:hidden min-h-11 min-w-10 md:min-h-8 flex items-center justify-center rounded-md text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.08)] transition-all cursor-pointer"
+              className="xl:hidden min-h-11 min-w-11 md:min-h-8 flex items-center justify-center rounded-md text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.08)] transition-all cursor-pointer"
               title="Ir para um pedido ou ação"
               aria-label="Ir para um pedido ou ação"
             >
               <Search size={14} />
             </button>
 
-            {/* Novo Pedido */}
+            {/* Novo pedido: no header a partir de md; abaixo disso, o botão flutuante */}
             <button
               onClick={() => setShowModal(true)}
               aria-label="Novo pedido"
-              className="flex items-center gap-1.5 px-3.5 py-1.5 max-md:min-h-11 max-md:min-w-11 max-md:justify-center rounded-lg text-sm font-medium bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)] transition-colors"
+              className="hidden md:flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)] transition-colors"
             >
-              <Plus size={16} strokeWidth={2.5} />
-              <span className="hidden sm:inline">Novo Pedido</span>
+              <Plus size={16} strokeWidth={2.5} aria-hidden="true" />
+              <span>Novo pedido</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 md:px-10 py-4 md:py-8">
+      {/* Main Content: pb-24 abre espaço para o botão flutuante no celular */}
+      <main id="conteudo" tabIndex={-1} className="flex-1 max-w-[1440px] w-full mx-auto px-4 md:px-10 pt-4 pb-24 md:py-8 focus:outline-none">
         {children}
       </main>
+
+      {/* Novo pedido flutuante (abaixo de md, em todas as telas) */}
+      <button
+        type="button"
+        onClick={() => setShowModal(true)}
+        aria-label="Novo pedido"
+        className="md:hidden fixed right-4 bottom-6 z-40 w-14 h-14 min-h-11 min-w-11 rounded-full flex items-center justify-center bg-[var(--color-accent)] text-white shadow-[0_8px_24px_rgba(124,58,237,0.35)] hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-hover)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-background)] transition-colors"
+      >
+        <Plus size={22} strokeWidth={2.5} aria-hidden="true" />
+      </button>
+
+      {/* Aviso compartilhado (Desfazer, erros e confirmações de Hoje, Quadro e Detalhe) */}
+      <Aviso />
 
       {/* Vercel Command Search (Skiper92) */}
       <Skiper92 

@@ -240,7 +240,8 @@ export function Skiper92({
       onClick={closePalette}
     >
       {/* Caixa do Command Search Estilo Vercel */}
-      <div 
+      <div
+        role="dialog" aria-modal="true" aria-label="Ir para"
         className="w-full max-w-[620px] bg-[#0c0c0e] border border-[rgba(255,255,255,0.12)] rounded-2xl shadow-[0_25px_70px_rgba(0,0,0,0.8)] overflow-hidden flex flex-col transition-all transform animate-in fade-in-0 zoom-in-95 duration-150"
         onClick={e => e.stopPropagation()}
         onKeyDown={handleKeyDownList}

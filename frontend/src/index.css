@@ -28,6 +28,9 @@
   
   --color-danger: #EF4444;
   --color-danger-bg: rgba(239, 68, 68, 0.1);
+
+  --color-info: #38BDF8;
+  --color-info-bg: rgba(56, 189, 248, 0.1);
 }
 
 /* Base styles */
@@ -138,8 +141,9 @@ h3 {
   }
 }
 
+/* backwards: durante o atraso mostra o quadro inicial; depois volta ao estilo natural (sem transform retido) */
 .animate-fade-in-up {
-  animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-fade-out-down {
@@ -172,16 +176,18 @@ h3 {
 /* Alto contraste (forced-colors): o box-shadow do ring some, então o foco vira contorno de sistema.
    !important vence os outline-none do Tailwind. */
 @media (forced-colors: active) {
-  :focus-visible {
+  :focus-visible,
+  [tabindex="-1"]:focus {
     outline: 2px solid CanvasText !important;
     outline-offset: 2px !important;
   }
 }
 
-.stagger-1 { animation-delay: 50ms; opacity: 0; }
-.stagger-2 { animation-delay: 100ms; opacity: 0; }
-.stagger-3 { animation-delay: 150ms; opacity: 0; }
-.stagger-4 { animation-delay: 200ms; opacity: 0; }
+/* Só o atraso: sem opacity: 0 fixo, o conteúdo aparece mesmo se a animação não rodar */
+.stagger-1 { animation-delay: 50ms; }
+.stagger-2 { animation-delay: 100ms; }
+.stagger-3 { animation-delay: 150ms; }
+.stagger-4 { animation-delay: 200ms; }
 
 /* Drag & drop styles */
 .dragging-card {
