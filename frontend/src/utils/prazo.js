@@ -17,11 +17,29 @@ export function diasAte(venc) {
   return Number.isFinite(dias) ? dias : null
 }
 
-// Texto curto do prazo: "venceu há 3 dias", "vence hoje", "amanhã", "em 20 dias"
-export function prazoRelativo(dias) {
-  if (dias === null) return null
-  if (dias < 0) return `venceu há ${-dias} ${-dias === 1 ? 'dia' : 'dias'}`
-  if (dias === 0) return 'vence hoje'
-  if (dias === 1) return 'amanhã'
-  return `em ${dias} dias`
+// Texto e cor do prazo: "Vence em 20 dias", "Venceu há 3 dias", "Aguardando o DDA"
+export function textoPrazo(dias) {
+  if (dias === null) return { texto: 'Aguardando o DDA', cor: 'text-[var(--color-text-secondary)]' }
+  if (dias < 0) return { texto: `Venceu há ${-dias} ${-dias === 1 ? 'dia' : 'dias'}`, cor: 'text-[var(--color-danger)]' }
+  if (dias === 0) return { texto: 'Vence hoje', cor: 'text-[var(--color-warning)]' }
+  if (dias === 1) return { texto: 'Vence amanhã', cor: 'text-[var(--color-warning)]' }
+  if (dias <= 3) return { texto: `Vence em ${dias} dias`, cor: 'text-[var(--color-warning)]' }
+  return { texto: `Vence em ${dias} dias`, cor: 'text-[var(--color-text-soft)]' }
+}
+
+// Data curta: dd/mm, com /aaaa só quando o ano não é o atual. Sem data válida, null
+export function dataVencimento(venc) {
+  if (!venc || diasAte(venc) === null) return null
+  const [a, m, d] = String(venc).slice(0, 10).split('-')
+  const ano = Number(a) === new Date().getFullYear() ? '' : `/${a}`
+  return `${d}/${m}${ano}`
+}
+
+// Data por extenso para o nome acessível: "16 de dezembro"; com o ano quando não é o atual
+export function dataPorExtenso(venc) {
+  if (!venc || diasAte(venc) === null) return null
+  const [a, m, d] = String(venc).slice(0, 10).split('-').map(Number)
+  const opcoes = { day: 'numeric', month: 'long' }
+  if (a !== new Date().getFullYear()) opcoes.year = 'numeric'
+  return new Date(a, m - 1, d).toLocaleDateString('pt-BR', opcoes)
 }

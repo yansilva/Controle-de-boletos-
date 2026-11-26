@@ -309,7 +309,7 @@ export function Skiper92({
                           onMouseEnter={() => setSelectedIndex(idx)}
                           className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all ${
                             isSelected 
-                              ? 'bg-[rgba(124,58,237,0.18)] text-white border border-[rgba(124,58,237,0.35)] shadow-[0_2px_12px_rgba(124,58,237,0.15)]' 
+                              ? 'bg-[rgba(124,58,237,0.18)] text-white border border-[rgba(124,58,237,0.35)]'
                               : 'text-[var(--color-text-soft)] hover:bg-[rgba(255,255,255,0.04)] border border-transparent'
                           }`}
                         >
@@ -360,7 +360,7 @@ export function Skiper92({
                           onMouseEnter={() => setSelectedIndex(idx)}
                           className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all ${
                             isSelected 
-                              ? 'bg-[rgba(124,58,237,0.18)] text-white border border-[rgba(124,58,237,0.35)] shadow-[0_2px_12px_rgba(124,58,237,0.15)]' 
+                              ? 'bg-[rgba(124,58,237,0.18)] text-white border border-[rgba(124,58,237,0.35)]'
                               : 'text-[var(--color-text-soft)] hover:bg-[rgba(255,255,255,0.04)] border border-transparent'
                           }`}
                         >

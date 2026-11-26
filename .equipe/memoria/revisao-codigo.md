@@ -3,4 +3,7 @@
 - 2026-11-26 · Aviso global (`components/Aviso.jsx`, evento `mostrar-aviso`) vive no Layout, que envolve todas as rotas (`App.jsx`): uma instância só. Quadro não tem mais toast próprio.
 - 2026-11-26 · Skiper92 (busca) não tem `aria-modal`; checagens do tipo "há diálogo aberto" via `[aria-modal="true"]` não o enxergam.
 - 2026-11-26 · Refs de foco consumidas em efeito de `[pedidos]` disparam também nas recargas de 60 s: conferir se o modal ainda está aberto antes de consumir.
+- 2026-11-26 · O projeto usa React 19 (`frontend/package.json`): `inert` booleano é suportado; não apontar como bug.
+- 2026-11-26 · Na tela Hoje, o veredito é global e os cartões contam dentro da etapa: todo texto que resume os cartões (linha recolhida, legenda) precisa dizer a etapa, senão contradiz o veredito.
+- 2026-11-26 · Em atalhos que ligam e desligam, conferir `e.repeat` (segurar a tecla alterna sem parar).
 - 2026-11-26 · Em async de modal, conferir o que acontece se o modal for fechado (Esc) durante a requisição: erro mostrado só no modal some em silêncio.

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useModalFoco } from '../hooks/useModal'
 import Anexos from './Anexos'
 import { formatarValor, formatarDataCurta, formatarData, rotuloPedido, calcularValorParcela, STATUS_MAP, COLUNAS_ORDER, buscarHistorico, atualizarStatus } from '../api/pedidos'
-import { diasAte, vencimentoDe, prazoRelativo } from '../utils/prazo'
+import { diasAte, vencimentoDe, textoPrazo, dataVencimento } from '../utils/prazo'
 import {
   X, Edit, FileText, Calendar, Hash, Receipt, Barcode, Layers,
   Clock, CheckCircle2, AlertCircle, DollarSign, Loader2, User, ArrowRight, Flag
@@ -96,11 +96,7 @@ export default function DetailModal({ pedido, onClose, onEdit, onFotosAlteradas 
   const proxima = indiceEtapa >= 0 ? COLUNAS_ORDER[indiceEtapa + 1] : undefined
   const venc = vencimentoDe(pedido)
   const dias = diasAte(venc)
-  const relativo = prazoRelativo(dias)
-  const corRelativo = dias === null ? 'text-[var(--color-text-secondary)]'
-    : dias < 0 ? 'text-[var(--color-danger)]'
-    : dias <= 3 ? 'text-[var(--color-warning)]'
-    : 'text-[var(--color-text-secondary)]'
+  const prazo = textoPrazo(dias)
 
   // Troca a etapa pelo PATCH de sempre. Sucesso: fecha, recarrega as listas e avisa com "Desfazer".
   // Erro: o Detalhe continua aberto, com a mensagem acima do rodapé.
@@ -172,9 +168,9 @@ export default function DetailModal({ pedido, onClose, onEdit, onFotosAlteradas 
             <div className="text-right">
               <p className="text-[13px] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1 flex justify-end gap-1"><Calendar size={14} aria-hidden="true" /> Vencimento</p>
               <p className="text-lg font-bold text-white">
-                {venc ? new Date(venc + 'T12:00:00').toLocaleDateString('pt-BR') : '—'}
+                {dataVencimento(venc) ?? '—'}
               </p>
-              <p className={`text-sm mt-0.5 ${corRelativo}`}>{relativo ?? 'sem data'}</p>
+              <p className={`text-sm mt-0.5 ${prazo.cor}`}>{prazo.texto}</p>
             </div>
           </div>
         </div>
@@ -263,7 +259,7 @@ export default function DetailModal({ pedido, onClose, onEdit, onFotosAlteradas 
                     <span className="text-sm text-[var(--color-text-secondary)] font-medium flex items-center gap-1.5">
                       <Calendar size={14} aria-hidden="true" />
                       <strong className="text-white">
-                        {parcela.data_vencimento ? new Date(parcela.data_vencimento + 'T12:00:00').toLocaleDateString('pt-BR') : '—'}
+                        {dataVencimento(parcela.data_vencimento) ?? '—'}
                       </strong>
                     </span>
                   </div>

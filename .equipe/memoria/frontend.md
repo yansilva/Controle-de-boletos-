@@ -8,6 +8,15 @@
 - 2026-11-19 · Zoom que mantém o ponto sob o cursor: `novo = p - (z2/z1)·(p - d1)`, com `p` medido a partir do centro da área (o transform é `translate(x,y) scale(z)`, origem no centro).
 - 2026-11-26 · Teste de tamanho no celular: durante a animação de entrada do modal (`modalSlideIn`, escala 0,96) o `getBoundingClientRect` dá 42 px para um botão de 44. Medir só depois de a animação terminar (ou ler `getComputedStyle`).
 - 2026-11-26 · O proxy do `vite.config.js` aponta para a 3001 fixa. Para testar uma cópia isolada, um config temporário dentro de `frontend/` (estende o original, troca o proxy) e apagar no fim. Não mexer no config do projeto.
+- 2026-11-26 · React 19 aceita `inert` como booleano (`inert={x}`). Com `inert=""` a prop saiu vazia e o atributo não foi para o DOM.
+- 2026-11-26 · No painel do navegador de teste, `requestAnimationFrame`, eventos `scroll` e `scrollTo` não chegam ao app. Para testar um comportamento ligado à rolagem, dá para trocar o rAF por `setTimeout` e disparar `scroll` com `scrollY` simulado. A rolagem real precisa de teste manual.
+- 2026-11-26 · Rótulo de cartão compacto em 320 px: "Próximos 7 dias" + ícone não cabem em 140 px com 14 px. Abaixo de 380 px, 12 px e padding menor.
+- 2026-11-26 · Recolhido com botão: texto e "Mostrar prazos" no mesmo fluxo (não em flex com `justify-between`). Senão o texto quebra em 4 linhas no celular.
+- 2026-11-26 · Medir altura no painel de teste: as animações de entrada ficam paradas em `currentTime 0`, e os blocos com `stagger` ficam 12 px abaixo (transform). Antes de medir, `document.getAnimations().forEach(a => a.finish())`.
+- 2026-11-26 · Primeira linha no celular: a legenda, o "Ver todos" e os espaçamentos de md somam muito. Pôr o "Ver todos" na linha do título, tirar a legenda visível (ficar como nome da seção) e espaçar menos em md/celular fecha 445 em 375 e 320 px.
+- 2026-11-26 · Rótulo curto só para o cartão compacto ("Em 7 dias" abaixo de sm); o aria-label mantém o nome completo. Não usar reticências em rótulo de cartão.
+- 2026-11-26 · Recolher cartões: decidir pela contagem global, não pela etapa. Senão trocar de chip faz os cartões sumirem e voltarem.
+- 2026-11-26 · `scrollIntoView` rola a página inteira; para o chip ativo, `grupo.scrollTo({ left: chip.offsetLeft - 16 })` com o grupo em `relative`.
 - 2026-11-26 · Estado de seleção com cor só não some no alto contraste: marcador com `forced-colors:outline`. Foco por script em `tabindex="-1"` também precisa de contorno na regra global de forced-colors.
 - 2026-11-26 · Ref de foco que espera uma recarga só deve ser consumida com nenhum `[aria-modal]` na página, e limpa quando o Detalhe fecha sem marcar (evento `detalhe-fechado` com `marcou`).
 - 2026-11-26 · Animação de entrada: `.animate-fade-in-up` com `backwards` (não `forwards`), e `.stagger-*` só com `animation-delay`, sem `opacity: 0` fixo. Assim o conteúdo aparece mesmo se a animação não rodar.
