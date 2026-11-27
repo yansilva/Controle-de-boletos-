@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Plus, X } from 'lucide-react'
 import { MAX_FOTOS_POR_TIPO, TIPOS_FOTO } from './Anexos'
 
-const botaoSecundario = 'min-h-11 md:min-h-8 px-3 rounded-lg inline-flex items-center gap-2 text-sm font-medium text-[var(--color-text-soft)] border border-[rgba(255,255,255,0.12)] hover:text-white hover:border-[rgba(255,255,255,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors disabled:opacity-40 disabled:pointer-events-none'
+const botaoSecundario = 'min-h-11 md:min-h-8 px-3 rounded-lg inline-flex items-center gap-2 text-sm font-medium text-[var(--color-text-soft)] border border-[rgba(255,255,255,0.12)] hover:text-white hover:border-[rgba(255,255,255,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors disabled:opacity-40 disabled:pointer-events-none'
 
 // Fotos escolhidas antes de o pedido existir. O estado vive no pai: arquivos = [{ tipo, file, previewUrl }]
 export default function AnexosPendentes({ arquivos, onChange }) {
@@ -102,7 +102,7 @@ export default function AnexosPendentes({ arquivos, onChange }) {
                     <div className="flex justify-end mt-1">
                       <button type="button" aria-label={`Remover ${descricao} ${idx + 1}`} title="Remover foto"
                         onClick={() => remover(a.previewUrl)}
-                        className="min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-danger)] hover:bg-[var(--color-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors">
+                        className="min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md flex items-center justify-center text-[var(--color-text-secondary)] hover:text-[var(--color-danger)] hover:bg-[var(--color-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors">
                         <X size={16} aria-hidden="true" />
                       </button>
                     </div>

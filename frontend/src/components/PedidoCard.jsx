@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { formatarValor, COLUNAS_ORDER, STATUS_MAP } from '../api/pedidos'
-import { History, Edit2, Trash2, Calendar, Clock, AlertTriangle, Flag, GripVertical, MoreHorizontal, ArrowRight, Paperclip } from 'lucide-react'
+import { History, Edit2, Trash2, Calendar, Clock, Flag, GripVertical, MoreHorizontal, ArrowRight, Paperclip } from 'lucide-react'
+import { textoCadastrado, diasDesdeCadastro } from '../utils/prazo'
 
 export default function PedidoCard({ pedido, provided, isDragging, compact = false, onMover, onAtencaoToggle, onEdit, onDelete, onHistorico, onView }) {
   const [menuAberto, setMenuAberto] = useState(false)
@@ -97,21 +98,13 @@ export default function PedidoCard({ pedido, provided, isDragging, compact = fal
 
   const dataVencimento = pedido.data_vencimento_efetiva || pedido.data_vencimento
   const vencimentoColor = getVencimentoColor(dataVencimento, pedido.status)
-  const vencimentoTexto = getVencimentoText(dataVencimento, pedido.status) || 'Sem vencimento'
-  // Fundo do bloco de vencimento acompanha a urgência: vencido, próximo ou neutro
-  const urgenciaBg = vencimentoColor.includes('danger')
-    ? 'bg-[var(--color-danger)]/10'
-    : vencimentoColor.includes('warning')
-      ? 'bg-[var(--color-warning)]/10'
-      : 'bg-[rgba(255,255,255,0.04)]'
+  const vencimentoTexto = getVencimentoText(dataVencimento, pedido.status)
 
   // Próxima etapa do fluxo, para o botão "Avançar" visível no card
   const proximaEtapa = pedido.status !== 'dda_lancado' ? COLUNAS_ORDER[COLUNAS_ORDER.indexOf(pedido.status) + 1] : null
 
   // Dias desde o cadastro, para boletos que ainda esperam a data de vencimento
-  const diasDeEspera = pedido.criado_em
-    ? Math.max(0, Math.floor((Date.now() - new Date(String(pedido.criado_em).replace(' ', 'T')).getTime()) / 86400000))
-    : 0
+  const diasDeEspera = diasDesdeCadastro(pedido.criado_em)
 
   // "#" só faz sentido para número de pedido; nomes livres ("Gelox") aparecem sem o prefixo
   const rotuloPedido = /^\d+$/.test(String(pedido.pedido_tiny)) ? `#${pedido.pedido_tiny}` : pedido.pedido_tiny
@@ -132,7 +125,7 @@ export default function PedidoCard({ pedido, provided, isDragging, compact = fal
         aria-label={`Mais ações do pedido ${rotuloPedido}`}
         title="Mais ações"
         onClick={(e) => { e.stopPropagation(); setMenuAberto(v => !v) }}
-        className="min-h-11 min-w-11 md:min-h-8 md:min-w-8 p-2.5 md:p-1.5 rounded-md flex items-center justify-center text-[var(--color-text-secondary)] hover:bg-[var(--color-hover)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors"
+        className="min-h-11 min-w-11 md:min-h-8 md:min-w-8 p-2.5 md:p-1.5 rounded-md flex items-center justify-center text-[var(--color-text-secondary)] hover:bg-[var(--color-hover)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors"
       >
         <MoreHorizontal size={14} />
       </button>
@@ -178,11 +171,10 @@ export default function PedidoCard({ pedido, provided, isDragging, compact = fal
         aria-label={pedido.atencao ? "Remover atenção" : "Sinalizar atenção"}
         aria-pressed={!!pedido.atencao}
         onClick={(e) => { e.stopPropagation(); onAtencaoToggle(pedido.id, pedido.atencao) }}
-        className={`min-h-11 min-w-11 md:min-h-8 md:min-w-8 p-2.5 md:p-1.5 rounded-md flex items-center justify-center transition-colors ${pedido.atencao ? 'bg-[var(--color-danger)]/10 text-[var(--color-danger)] hover:bg-[var(--color-danger)]/20' : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-hover)] hover:text-white md:opacity-70 md:group-hover:opacity-100 md:group-focus-within:opacity-100 md:focus-visible:opacity-100'}`}
+        className={`min-h-11 min-w-11 md:min-h-8 md:min-w-8 p-2.5 md:p-1.5 rounded-md flex items-center justify-center transition-colors ${pedido.atencao ? 'bg-[var(--color-info-bg)] text-[var(--color-info)] hover:bg-[rgba(56,189,248,0.2)]' : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-hover)] hover:text-white md:opacity-70 md:group-hover:opacity-100 md:group-focus-within:opacity-100 md:focus-visible:opacity-100'}`}
         title={pedido.atencao ? "Remover atenção" : "Sinalizar atenção"}
       >
-        {/* Sinalizado: triângulo vermelho; não sinalizado: bandeira discreta, que ganha força ao passar o mouse ou focar no desktop */}
-        {pedido.atencao ? <AlertTriangle size={14} /> : <Flag size={14} />}
+        <Flag size={14} aria-hidden="true" />
       </button>
       {menuMaisAcoes}
     </div>
@@ -194,7 +186,7 @@ export default function PedidoCard({ pedido, provided, isDragging, compact = fal
       {...provided.dragHandleProps}
       aria-label={`Arrastar pedido ${rotuloPedido}`}
       title="Arrastar"
-      className="shrink-0 min-h-11 min-w-11 md:min-w-8 md:min-h-8 flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-white cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]"
+      className="shrink-0 min-h-11 min-w-11 md:min-w-8 md:min-h-8 flex items-center justify-center rounded-md text-[var(--color-text-muted)] hover:text-white cursor-grab active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"
     >
       <GripVertical size={16} />
     </div>
@@ -211,14 +203,12 @@ export default function PedidoCard({ pedido, provided, isDragging, compact = fal
     >
       <div
         onClick={handleCardClick}
-        className={`group relative ${pedido.atencao ? 'bg-[var(--color-danger)]/5' : 'bg-[var(--color-card)]'} rounded-xl cursor-pointer border transition-all duration-200
+        className={`group relative bg-[var(--color-card)] rounded-xl cursor-pointer border transition-all duration-200
           ${menuAberto ? 'z-40' : ''}
           ${compact ? 'p-3.5' : 'p-3.5 md:p-3'}
           ${isDragging
-            ? 'border-[var(--color-accent)] shadow-[0_16px_40px_rgba(0,0,0,0.6)] scale-[1.02] active:cursor-grabbing z-50'
-            : pedido.atencao
-              ? 'border-[var(--color-danger)]/40 hover:border-[var(--color-danger)]/60'
-              : 'border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.2)]'
+            ? 'border-[var(--color-text-soft)] active:cursor-grabbing z-50'
+            : 'border-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.2)]'
           }`}
       >
         {compact ? (
@@ -227,8 +217,8 @@ export default function PedidoCard({ pedido, provided, isDragging, compact = fal
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <div className="flex items-center gap-1 min-w-0">
                 {alca}
-                <button type="button" onClick={() => onView && onView(pedido)} className="text-sm font-bold text-white text-left rounded max-md:min-h-11 max-md:min-w-11 max-md:flex max-md:items-center group-hover:text-[var(--color-accent-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">{rotuloPedido}</button>
-                {pedido.atencao === 1 && <AlertTriangle size={13} className="text-[var(--color-danger)] shrink-0" />}
+                <button type="button" onClick={() => onView && onView(pedido)} className="text-sm font-bold text-white text-left rounded max-md:min-h-11 max-md:min-w-11 max-md:flex max-md:items-center group-hover:underline underline-offset-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]">{rotuloPedido}</button>
+                {pedido.atencao === 1 && <Flag size={13} className="text-[var(--color-info)] shrink-0" aria-hidden="true" />}
               </div>
               {acoes}
             </div>
@@ -247,7 +237,7 @@ export default function PedidoCard({ pedido, provided, isDragging, compact = fal
             <div className="flex flex-wrap items-start justify-between gap-y-1 mb-1">
               <div className="flex items-center gap-1.5">
                 {alca}
-                <button type="button" onClick={() => onView && onView(pedido)} className="text-sm font-bold text-white text-left rounded max-md:min-h-11 max-md:min-w-11 max-md:flex max-md:items-center group-hover:text-[var(--color-accent-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">{rotuloPedido}</button>
+                <button type="button" onClick={() => onView && onView(pedido)} className="text-sm font-bold text-white text-left rounded max-md:min-h-11 max-md:min-w-11 max-md:flex max-md:items-center group-hover:underline underline-offset-[3px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]">{rotuloPedido}</button>
               </div>
               {acoes}
             </div>
@@ -255,7 +245,7 @@ export default function PedidoCard({ pedido, provided, isDragging, compact = fal
             {/* Vencimento (o dado que decide a ação) e valor na mesma linha */}
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
               {dataVencimento ? (
-                <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg max-w-full ${urgenciaBg}`}>
+                <div className="flex items-center gap-2 max-w-full">
                   <Calendar size={14} className={`shrink-0 ${vencimentoColor}`} />
                   <span className={`text-sm font-semibold ${vencimentoColor}`}>
                     {pedido.proxima_parcela ? `Parcela ${pedido.proxima_parcela} · ` : ''}{vencimentoTexto}
@@ -263,9 +253,9 @@ export default function PedidoCard({ pedido, provided, isDragging, compact = fal
                 </div>
               ) : (
                 // Sem data é esperado nesta etapa: sem pílula de alerta, mas com o tempo de espera, que é o que orienta a ordem de trabalho
-                <p className={`flex items-center gap-1.5 text-sm ${diasDeEspera >= 30 && pedido.status !== 'dda_lancado' ? 'text-white font-semibold' : 'text-[var(--color-text-soft)]'}`} title="Aguardando vencimento: a data ainda não chegou. Esperas de 30 dias ou mais ficam em destaque.">
+                <p className={`flex items-center gap-1.5 text-sm ${diasDeEspera >= 30 && pedido.status !== 'dda_lancado' ? 'text-white font-semibold' : 'text-[var(--color-text-soft)]'}`} title="A data chega com o DDA. Esperas de 30 dias ou mais ficam em destaque.">
                   <Clock size={14} className="shrink-0" />
-                  Aguardando{diasDeEspera >= 1 ? ` · há ${diasDeEspera}d` : ''}{diasDeEspera >= 30 && pedido.status !== 'dda_lancado' ? ' · espera longa' : ''}
+                  Sem data · {textoCadastrado(pedido.criado_em)}{diasDeEspera >= 30 && pedido.status !== 'dda_lancado' ? <span className="text-white font-semibold"> · espera longa</span> : ''}
                 </p>
               )}
               <p className="text-lg font-bold text-white tracking-tight">{formatarValor(pedido.valor)}</p>
@@ -278,7 +268,7 @@ export default function PedidoCard({ pedido, provided, isDragging, compact = fal
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 mt-2">
               <div className="flex items-center gap-2 min-w-0">
                 <p className="text-xs text-[var(--color-text-muted)]">
-                  NF {pedido.numero_nf}
+                  NF <span className="font-mono">{pedido.numero_nf}</span>
                   {temBoleto && <> <span aria-hidden="true">·</span> Boleto <span className="font-mono">...{pedido.digitos_boleto}</span></>}
                 </p>
                 {totalFotos > 0 && (
@@ -295,7 +285,7 @@ export default function PedidoCard({ pedido, provided, isDragging, compact = fal
                   onClick={(e) => { e.stopPropagation(); onMover(pedido, proximaEtapa) }}
                   aria-label={`Mover para ${STATUS_MAP[proximaEtapa].label}`}
                   title={`Mover para ${STATUS_MAP[proximaEtapa].label}`}
-                  className="shrink-0 inline-flex items-center gap-1 px-2.5 min-h-11 md:min-h-8 ml-auto rounded-md text-xs font-medium text-[var(--color-text-soft)] border border-[rgba(255,255,255,0.12)] hover:text-white hover:border-[rgba(255,255,255,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors"
+                  className="shrink-0 inline-flex items-center gap-1 px-2.5 min-h-11 md:min-h-8 ml-auto rounded-md text-xs font-medium text-[var(--color-text-soft)] border border-[rgba(255,255,255,0.12)] hover:text-white hover:border-[rgba(255,255,255,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors"
                 >
                   {STATUS_MAP[proximaEtapa].label} <ArrowRight size={12} aria-hidden="true" />
                 </button>

@@ -261,7 +261,7 @@ export function Skiper92({
             className="w-full bg-transparent text-white text-sm outline-none placeholder:text-[var(--color-text-muted)] placeholder:text-sm font-medium"
           />
           {loading && (
-            <Loader2 size={16} className="animate-spin text-[var(--color-accent)] shrink-0" />
+            <Loader2 size={16} className="animate-spin text-[var(--color-text-secondary)] shrink-0" />
           )}
           {query && !loading && (
             <button 
@@ -292,7 +292,7 @@ export function Skiper92({
               {/* Grupo: Ações Rápidas */}
               {quickActions.length > 0 && (
                 <div>
-                  <div className="px-3 py-1.5 text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">
+                  <div className="px-3 py-1.5 text-xs font-semibold text-[var(--color-text-muted)]">
                     Ações & Navegação
                   </div>
                   <div className="space-y-1">
@@ -309,14 +309,14 @@ export function Skiper92({
                           onMouseEnter={() => setSelectedIndex(idx)}
                           className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all ${
                             isSelected 
-                              ? 'bg-[rgba(124,58,237,0.18)] text-white border border-[rgba(124,58,237,0.35)]'
+                              ? 'bg-[var(--color-selected)] text-white border-2 border-[var(--color-text-soft)]'
                               : 'text-[var(--color-text-soft)] hover:bg-[rgba(255,255,255,0.04)] border border-transparent'
                           }`}
                         >
                           <div className="flex items-center gap-2.5">
                             <div className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
                               isSelected 
-                                ? 'bg-[var(--color-accent)] text-white' 
+                                ? 'bg-[var(--color-selected)] text-white' 
                                 : 'bg-[rgba(255,255,255,0.05)] text-[var(--color-text-secondary)]'
                             }`}>
                               <Icon size={14} />
@@ -329,7 +329,7 @@ export function Skiper92({
                                 {item.shortcut}
                               </kbd>
                             )}
-                            <CornerDownLeft size={13} className={`opacity-0 transition-opacity ${isSelected ? 'opacity-80 text-[var(--color-accent)]' : ''}`} />
+                            <CornerDownLeft size={13} className={`opacity-0 transition-opacity ${isSelected ? 'opacity-80 text-[var(--color-text-secondary)]' : ''}`} />
                           </div>
                         </div>
                       )
@@ -341,7 +341,7 @@ export function Skiper92({
               {/* Grupo: Pedidos & Boletos */}
               {pedidos.length > 0 && (
                 <div>
-                  <div className="px-3 py-1.5 text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider flex items-center justify-between">
+                  <div className="px-3 py-1.5 text-xs font-semibold text-[var(--color-text-muted)] flex items-center justify-between">
                     <span>Boletos & Pedidos DDA</span>
                     <span className="text-xs text-[var(--color-text-muted)]">{pedidos.length} resultado(s)</span>
                   </div>
@@ -360,14 +360,14 @@ export function Skiper92({
                           onMouseEnter={() => setSelectedIndex(idx)}
                           className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all ${
                             isSelected 
-                              ? 'bg-[rgba(124,58,237,0.18)] text-white border border-[rgba(124,58,237,0.35)]'
+                              ? 'bg-[var(--color-selected)] text-white border-2 border-[var(--color-text-soft)]'
                               : 'text-[var(--color-text-soft)] hover:bg-[rgba(255,255,255,0.04)] border border-transparent'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0 pr-2">
                             <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                               isSelected 
-                                ? 'bg-[rgba(124,58,237,0.3)] text-white' 
+                                ? 'bg-[var(--color-selected)] text-white' 
                                 : 'bg-[rgba(255,255,255,0.04)] text-[var(--color-text-secondary)]'
                             }`}>
                               <FileText size={15} />
@@ -407,7 +407,7 @@ export function Skiper92({
                               {getStatusIcon(p.status)}
                               <span>{statusConfig.label}</span>
                             </div>
-                            <ArrowRight size={13} className={`opacity-0 transition-opacity ${isSelected ? 'opacity-80 text-[var(--color-accent)]' : ''}`} />
+                            <ArrowRight size={13} className={`opacity-0 transition-opacity ${isSelected ? 'opacity-80 text-[var(--color-text-secondary)]' : ''}`} />
                           </div>
                         </div>
                       )

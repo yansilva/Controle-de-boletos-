@@ -6,4 +6,6 @@
 - 2026-11-26 · O projeto usa React 19 (`frontend/package.json`): `inert` booleano é suportado; não apontar como bug.
 - 2026-11-26 · Na tela Hoje, o veredito é global e os cartões contam dentro da etapa: todo texto que resume os cartões (linha recolhida, legenda) precisa dizer a etapa, senão contradiz o veredito.
 - 2026-11-26 · Em atalhos que ligam e desligam, conferir `e.repeat` (segurar a tecla alterna sem parar).
+- 2026-11-26 · `criado_em` é gravado em hora local (`datetime('now','localtime')` em `backend/db.js`); "há N dias" deve contar dias do calendário, não 24 h corridas.
+- 2026-11-26 · Critério de grep (ex.: `color-accent`) pega também CSS morto em `index.css`; conferir regras sem uso (`.dragging-card`, `.stagger-*`).
 - 2026-11-26 · Em async de modal, conferir o que acontece se o modal for fechado (Esc) durante a requisição: erro mostrado só no modal some em silêncio.

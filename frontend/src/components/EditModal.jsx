@@ -224,10 +224,10 @@ export default function EditModal({ pedido, onClose, onSaved, onFotosAlteradas }
   // Styles
   const inputClass = `w-full h-12 !pl-11 pr-4 rounded-xl text-[15px] text-white placeholder-[var(--color-text-secondary)]/50
     bg-[var(--color-background)] border border-[rgba(255,255,255,0.08)] 
-    focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent-glow)] outline-none
+    focus:border-[var(--color-text-soft)] focus:ring-2 focus:ring-[var(--color-focus)] outline-none
     transition-all duration-180 hover:border-[rgba(255,255,255,0.15)]`
   
-  const labelClass = "block text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-2"
+  const labelClass = "block text-xs font-semibold text-[var(--color-text-secondary)] mb-2"
   const sectionTitleClass = "text-sm font-bold text-white mb-4 pb-2 border-b border-[rgba(255,255,255,0.04)]"
 
   return (
@@ -245,7 +245,7 @@ export default function EditModal({ pedido, onClose, onSaved, onFotosAlteradas }
           </button>
           
           <div className="flex items-center gap-4 mb-5">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--color-accent-hover)]/20 to-[var(--color-accent)]/20 border border-[var(--color-accent-hover)]/30 flex items-center justify-center text-[#A78BFA]">
+            <div className="w-12 h-12 rounded-xl bg-[var(--color-surface)] border border-[rgba(255,255,255,0.08)] flex items-center justify-center text-[var(--color-text-soft)]">
               <FileText size={24} />
             </div>
             <div>
@@ -352,7 +352,7 @@ export default function EditModal({ pedido, onClose, onSaved, onFotosAlteradas }
               <div className="mt-6 p-6 rounded-2xl bg-[var(--color-background)] border border-[rgba(255,255,255,0.04)]">
                 <div className="flex items-center justify-between mb-5">
                   <h4 className="text-[15px] font-bold text-white">Detalhamento das Parcelas</h4>
-                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--color-accent-glow)] text-[var(--color-accent)] border border-[var(--color-accent)]/20">
+                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--color-selected)] text-[var(--color-text-secondary)] border border-[var(--color-text-soft)]/20">
                     {form.num_parcelas}x de {formatarValor(valorParcela)}
                   </span>
                 </div>
@@ -392,7 +392,7 @@ export default function EditModal({ pedido, onClose, onSaved, onFotosAlteradas }
                   <button key={opt.value} type="button" onClick={() => setForm(prev => ({ ...prev, status: opt.value }))}
                     className={`flex flex-col gap-3 p-5 rounded-xl border text-left transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--color-card)] focus:ring-[${opt.color}] ${
                       isActive 
-                        ? `bg-[var(--color-background)] border-[${opt.color}] shadow-[0_4px_20px_${opt.color}25] scale-[1.02]`
+                        ? `bg-[var(--color-selected)] border-2 border-[var(--color-text-soft)]`
                         : `bg-[var(--color-background)] border-[rgba(255,255,255,0.06)] hover:border-[rgba(255,255,255,0.15)]`
                     }`}>
                     <div className="flex items-center justify-between w-full">
@@ -427,7 +427,7 @@ export default function EditModal({ pedido, onClose, onSaved, onFotosAlteradas }
                   placeholder="Descreva detalhes importantes..."
                   className={`w-full min-h-[120px] p-4 rounded-xl text-[15px] text-white placeholder-[var(--color-text-secondary)]/50
                     bg-[var(--color-background)] border border-[rgba(255,255,255,0.08)] 
-                    focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent-glow)] outline-none
+                    focus:border-[var(--color-text-soft)] focus:ring-2 focus:ring-[var(--color-focus)] outline-none
                     transition-all duration-180 hover:border-[rgba(255,255,255,0.15)] resize-y`} />
               </div>
 
@@ -436,7 +436,7 @@ export default function EditModal({ pedido, onClose, onSaved, onFotosAlteradas }
                 role="switch"
                 aria-checked={!!form.atencao}
                 tabIndex={0}
-                className="flex items-center justify-between p-5 rounded-xl bg-[var(--color-background)] border border-[rgba(255,255,255,0.08)] cursor-pointer hover:border-[rgba(255,255,255,0.15)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-all group"
+                className="flex items-center justify-between p-5 rounded-xl bg-[var(--color-background)] border border-[rgba(255,255,255,0.08)] cursor-pointer hover:border-[rgba(255,255,255,0.15)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-all group"
                 onClick={() => setForm(prev => ({ ...prev, atencao: !prev.atencao }))}
                 onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setForm(prev => ({ ...prev, atencao: !prev.atencao })) } }}
               >
@@ -445,7 +445,7 @@ export default function EditModal({ pedido, onClose, onSaved, onFotosAlteradas }
                     <AlertTriangle size={20} />
                   </div>
                   <div>
-                    <h4 className="text-[15px] font-bold text-white group-hover:text-[var(--color-accent-hover)] transition-colors">Verificar com o Tanaka</h4>
+                    <h4 className="text-[15px] font-bold text-white group-hover:text-[var(--color-text-secondary)] transition-colors">Verificar com o Tanaka</h4>
                     <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">Sinaliza o pedido com um alerta vermelho no quadro Kanban</p>
                   </div>
                 </div>

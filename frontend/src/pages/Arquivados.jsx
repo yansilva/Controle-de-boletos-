@@ -28,8 +28,8 @@ function plural(n, um, varios) {
   return n === 1 ? um : varios
 }
 
-const BTN_LINHA = 'inline-flex items-center justify-center gap-1.5 px-3 min-h-11 md:min-h-8 rounded-lg text-sm font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] disabled:opacity-50 disabled:cursor-not-allowed'
-const BTN_ATALHO = 'inline-flex items-center justify-center px-3 min-h-11 md:min-h-8 rounded-lg text-sm font-medium border border-[rgba(255,255,255,0.08)] text-[var(--color-text-soft)] hover:text-white hover:border-[rgba(255,255,255,0.2)] hover:bg-[var(--color-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] disabled:opacity-50 disabled:cursor-not-allowed'
+const BTN_LINHA = 'inline-flex items-center justify-center gap-1.5 px-3 min-h-11 md:min-h-8 rounded-lg text-sm font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] disabled:opacity-50 disabled:cursor-not-allowed'
+const BTN_ATALHO = 'inline-flex items-center justify-center px-3 min-h-11 md:min-h-8 rounded-lg text-sm font-medium border border-[rgba(255,255,255,0.08)] text-[var(--color-text-soft)] hover:text-white hover:border-[rgba(255,255,255,0.2)] hover:bg-[var(--color-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] disabled:opacity-50 disabled:cursor-not-allowed'
 
 export default function Arquivados() {
   const [busca, setBusca] = useState('')
@@ -170,7 +170,7 @@ export default function Arquivados() {
 
   return (
     <div className={`${temSelecao ? 'pb-28 md:pb-24' : ''}`}>
-      <div className="mb-6 animate-fade-in-up">
+      <div className="mb-6">
         <h1 className="text-2xl font-bold text-white tracking-tight">Arquivados</h1>
         <p className="mt-1 text-sm text-[var(--color-text-secondary)] max-w-2xl">
           Boletos já pagos que saíram do quadro. Excluir libera espaço no computador.
@@ -203,7 +203,7 @@ export default function Arquivados() {
           <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[var(--color-success)]/30 bg-[var(--color-success-bg)] px-4 py-3 text-sm text-[var(--color-success)]">
             <CheckCircle2 size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span className="flex-1">{aviso}</span>
-            <button type="button" onClick={() => setAviso('')} aria-label="Fechar aviso" className="-m-2 p-2 min-h-11 min-w-11 md:min-h-8 md:min-w-8 flex items-center justify-center rounded-md hover:bg-[rgba(255,255,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">
+            <button type="button" onClick={() => setAviso('')} aria-label="Fechar aviso" className="-m-2 p-2 min-h-11 min-w-11 md:min-h-8 md:min-w-8 flex items-center justify-center rounded-md hover:bg-[rgba(255,255,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]">
               <X size={16} aria-hidden="true" />
             </button>
           </div>
@@ -230,7 +230,7 @@ export default function Arquivados() {
         </Card>
       ) : carregando && itens.length === 0 ? (
         <div className="flex items-center justify-center py-16" role="status" aria-label="Carregando arquivados">
-          <Loader2 size={32} className="animate-spin text-[var(--color-accent)]" />
+          <Loader2 size={32} className="animate-spin text-[var(--color-text-secondary)]" />
         </div>
       ) : itens.length === 0 ? (
         <Card className="p-10 text-center">
@@ -250,7 +250,7 @@ export default function Arquivados() {
                   type="checkbox"
                   checked={todosMarcados}
                   onChange={alternarTodos}
-                  className="size-5 md:size-4 cursor-pointer accent-[var(--color-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+                  className="size-5 md:size-4 cursor-pointer accent-[var(--color-text-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                 />
               </span>
               Selecionar todos
@@ -272,7 +272,7 @@ export default function Arquivados() {
           </div>
 
           <Card className={`overflow-hidden ${carregando ? 'opacity-70' : ''}`} aria-busy={carregando}>
-            <div aria-hidden="true" className="hidden md:grid grid-cols-[2rem_6rem_minmax(0,1.5fr)_6rem_7rem_9rem_14rem] gap-3 items-center px-4 py-2.5 border-b border-[rgba(255,255,255,0.08)] text-xs font-medium uppercase tracking-wide text-[var(--color-text-secondary)]">
+            <div aria-hidden="true" className="hidden md:grid grid-cols-[2rem_6rem_minmax(0,1.5fr)_6rem_7rem_9rem_14rem] gap-3 items-center px-4 py-2.5 border-b border-[rgba(255,255,255,0.08)] text-xs font-medium text-[var(--color-text-secondary)]">
               <span />
               <span>Pedido</span>
               <span>Produtor</span>
@@ -288,7 +288,7 @@ export default function Arquivados() {
                 return (
                   <li
                     key={item.id}
-                    className={`grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[2rem_6rem_minmax(0,1.5fr)_6rem_7rem_9rem_14rem] gap-x-3 gap-y-1 items-center px-4 py-3 ${marcado ? 'bg-[var(--color-accent-glow)]' : ''}`}
+                    className={`grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[2rem_6rem_minmax(0,1.5fr)_6rem_7rem_9rem_14rem] gap-x-3 gap-y-1 items-center px-4 py-3 ${marcado ? 'bg-[var(--color-selected)]' : ''}`}
                   >
                     <label className="flex items-center justify-center size-11 md:size-8 -ml-3 md:ml-0 cursor-pointer max-md:row-span-6 max-md:self-start">
                       <input
@@ -296,7 +296,7 @@ export default function Arquivados() {
                         checked={marcado}
                         onChange={() => alternar(item.id)}
                         aria-label={`Selecionar pedido ${rotulo}`}
-                        className="size-5 md:size-4 cursor-pointer accent-[var(--color-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
+                        className="size-5 md:size-4 cursor-pointer accent-[var(--color-text-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)]"
                       />
                     </label>
                     <span className="text-sm font-semibold text-white max-md:col-start-2">{rotulo}</span>

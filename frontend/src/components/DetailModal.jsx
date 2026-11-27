@@ -1,29 +1,26 @@
 import { useState, useEffect, useRef } from 'react'
 import { useModalFoco } from '../hooks/useModal'
 import Anexos from './Anexos'
-import { formatarValor, formatarDataCurta, formatarData, rotuloPedido, calcularValorParcela, STATUS_MAP, COLUNAS_ORDER, buscarHistorico, atualizarStatus } from '../api/pedidos'
+import { formatarValor, formatarDataCurta, rotuloPedido, calcularValorParcela, STATUS_MAP, buscarHistorico, atualizarStatus } from '../api/pedidos'
 import { diasAte, vencimentoDe, textoPrazo, dataVencimento } from '../utils/prazo'
-import {
-  X, Edit, FileText, Calendar, Hash, Receipt, Barcode, Layers,
-  Clock, CheckCircle2, AlertCircle, DollarSign, Loader2, User, ArrowRight, Flag
-} from 'lucide-react'
-
-const statusOptions = {
-  // Etapas pendentes ficam neutras, como no quadro: vermelho e âmbar são só para vencido e atenção
-  falta_dda: { color: '#D4D4D8', bg: 'rgba(255, 255, 255, 0.08)', icon: AlertCircle },
-  aguardando_dda: { color: '#D4D4D8', bg: 'rgba(255, 255, 255, 0.08)', icon: Clock },
-  dda_lancado: { color: '#10B981', bg: 'rgba(16, 185, 129, 0.15)', icon: CheckCircle2 },
-}
+import { X, Edit, Check, ArrowRight, Flag, Loader2 } from 'lucide-react'
 
 // Próximo passo de cada etapa: o que se faz no Inter ou com o fornecedor
 const PROXIMO_PASSO = {
-  falta_dda: 'procurar este boleto no DDA do Inter.',
   aguardando_dda: 'cobrar o fornecedor e procurar de novo no Inter.',
 }
 
 const rotuloEtapa = (etapa) => STATUS_MAP[etapa]?.label || etapa
 
 const avisar = (detalhe) => window.dispatchEvent(new CustomEvent('mostrar-aviso', { detail: detalhe }))
+
+// Data e hora do histórico: "26/11 14:32"
+function dataHora(iso) {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const p = (v) => String(v).padStart(2, '0')
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
 
 // Desfazer uma troca de etapa: o Detalhe já fechou, então quem roda isto é o aviso do Layout
 async function desfazerEtapa(id, numero, etapaAnterior, etapaNova) {
@@ -37,10 +34,16 @@ async function desfazerEtapa(id, numero, etapaAnterior, etapaNova) {
   }
 }
 
+// Foco visível de todo controle do Detalhe (DESIGN.md §7)
+const FOCO = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-card)]'
+const ETIQUETA = 'px-2 py-1 rounded-md text-xs font-medium whitespace-nowrap bg-[rgba(255,255,255,0.06)] text-[var(--color-text-soft)]'
+const SECAO = 'text-base font-semibold text-white mt-6 mb-3 first:mt-0'
+
 export default function DetailModal({ pedido, onClose, onEdit, onFotosAlteradas }) {
   const [historico, setHistorico] = useState([])
   const [loadingHistorico, setLoadingHistorico] = useState(true)
   const [marcando, setMarcando] = useState(false)
+  const [marcandoNova, setMarcandoNova] = useState(null)
   const [erroEtapa, setErroEtapa] = useState('')
   const caixaRef = useModalFoco()
   // Refs: trava de clique duplo, se o Detalhe ainda está montado e se a etapa foi marcada
@@ -71,6 +74,7 @@ export default function DetailModal({ pedido, onClose, onEdit, onFotosAlteradas 
   useEffect(() => {
     marcandoRef.current = false
     setMarcando(false)
+    setMarcandoNova(null)
     setErroEtapa('')
   }, [pedido?.id])
 
@@ -86,24 +90,23 @@ export default function DetailModal({ pedido, onClose, onEdit, onFotosAlteradas 
   if (!pedido) return null
 
   const statusInfo = STATUS_MAP[pedido.status] || STATUS_MAP.falta_dda
-  const style = statusOptions[pedido.status] || statusOptions.falta_dda
-  const StatusIcon = style.icon
   const parcelaInfo = calcularValorParcela(pedido.valor, pedido.parcelamento)
 
   const numero = rotuloPedido(pedido.pedido_tiny)
   const etapaAtual = pedido.status
-  const indiceEtapa = COLUNAS_ORDER.indexOf(etapaAtual)
-  const proxima = indiceEtapa >= 0 ? COLUNAS_ORDER[indiceEtapa + 1] : undefined
   const venc = vencimentoDe(pedido)
   const dias = diasAte(venc)
   const prazo = textoPrazo(dias)
+  const semData = dias === null
+  const digitosBoleto = pedido.digitos_boleto && !/^[x0]+$/i.test(String(pedido.digitos_boleto)) ? pedido.digitos_boleto : null
 
   // Troca a etapa pelo PATCH de sempre. Sucesso: fecha, recarrega as listas e avisa com "Desfazer".
-  // Erro: o Detalhe continua aberto, com a mensagem acima do rodapé.
-  async function marcarEtapa(novaEtapa) {
+  // Erro: o Detalhe continua aberto (ou o aviso leva o erro, se ele já foi fechado).
+  async function marcarEtapa(novaEtapa, botao) {
     if (marcandoRef.current) return
     marcandoRef.current = true
     setMarcando(true)
+    setMarcandoNova(botao)
     setErroEtapa('')
     try {
       await atualizarStatus(pedido.id, novaEtapa)
@@ -111,10 +114,10 @@ export default function DetailModal({ pedido, onClose, onEdit, onFotosAlteradas 
       console.error('Erro ao mudar a etapa', err)
       marcandoRef.current = false
       const msg = `Não foi possível mudar a etapa. O boleto continua em ${rotuloEtapa(etapaAtual)}. Tente de novo.`
-      // Se o Detalhe foi fechado (ex.: Esc) durante a requisição, o erro vai para o aviso compartilhado
       if (montadoRef.current) {
         setErroEtapa(msg)
         setMarcando(false)
+        setMarcandoNova(null)
       } else {
         avisar({ mensagem: msg, tipo: 'error' })
       }
@@ -122,243 +125,199 @@ export default function DetailModal({ pedido, onClose, onEdit, onFotosAlteradas 
     }
     marcouRef.current = true
     const { id } = pedido
+    const anterior = etapaAtual
     window.dispatchEvent(new CustomEvent('pedido-criado'))
     onClose()
     avisar({
       mensagem: `${numero} marcado como ${rotuloEtapa(novaEtapa)}.`,
       tipo: 'success',
-      acao: { rotulo: 'Desfazer', onClick: () => desfazerEtapa(id, numero, etapaAtual, novaEtapa) },
+      acao: { rotulo: 'Desfazer', onClick: () => desfazerEtapa(id, numero, anterior, novaEtapa) },
     })
   }
+
+  const carregandoSim = marcando && marcandoNova === 'sim'
+  const carregandoNao = marcando && marcandoNova === 'nao'
+  const carregandoMarcar = marcando && marcandoNova === 'marcar'
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4"
       style={{ background: 'rgba(0, 0, 0, 0.65)', backdropFilter: 'blur(10px)' }}
       onClick={onClose}>
-      <div ref={caixaRef} role="dialog" aria-modal="true" aria-label={`Pedido ${numero}`} className="modal-content w-full max-w-[560px] bg-[var(--color-card)] border border-[rgba(255,255,255,0.08)] rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.6)] flex flex-col max-h-[90vh]"
+      <div ref={caixaRef} role="dialog" aria-modal="true" aria-label={`Pedido ${numero}`} className="modal-content w-full max-w-[560px] bg-[var(--color-card)] border border-[var(--color-border)] rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.5)] flex flex-col max-h-[90vh]"
         onClick={e => e.stopPropagation()}>
 
-        {/* Header - Resumo Rápido */}
-        <div className="px-8 pt-8 pb-6 border-b border-[rgba(255,255,255,0.06)] relative shrink-0">
-          <button onClick={onClose} aria-label="Fechar"
-            className="absolute top-6 right-6 w-11 h-11 rounded-xl flex items-center justify-center text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.06)] transition-all">
-            <X size={20} />
-          </button>
-
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.08)] flex items-center justify-center text-white">
-              <FileText size={20} />
+        {/* Cabeçalho: título, etapa e fechar. Vencimento e valor alinhados à esquerda, na mesma linha */}
+        <div className="px-5 pt-3 pb-4 sm:px-8 sm:pt-7 sm:pb-6 border-b border-[var(--color-border)] shrink-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+              <h2 className="text-2xl font-bold tracking-tight text-white shrink-0 whitespace-nowrap">Pedido {numero}</h2>
+              <span className={ETIQUETA}>{statusInfo.label}</span>
             </div>
-            <div>
-              <p className="text-[13px] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Pedido</p>
-              <h2 className="text-xl font-bold text-white tracking-tight">{numero}</h2>
-            </div>
-            <div className="ml-2 px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-semibold text-xs border"
-              style={{ background: style.bg, color: style.color, borderColor: `${style.color}30` }}>
-              <StatusIcon size={14} />
-              {statusInfo.label}
-            </div>
+            <button type="button" onClick={onClose} aria-label="Fechar"
+              className={`shrink-0 min-h-11 min-w-11 rounded-xl flex items-center justify-center text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.06)] transition-colors ${FOCO}`}>
+              <X size={20} aria-hidden="true" />
+            </button>
           </div>
 
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-[13px] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1">Valor do Pedido</p>
-              <p className="text-4xl font-extrabold text-white tracking-tight">{formatarValor(pedido.valor)}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-[13px] font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-1 flex justify-end gap-1"><Calendar size={14} aria-hidden="true" /> Vencimento</p>
-              <p className="text-lg font-bold text-white">
-                {dataVencimento(venc) ?? '—'}
+          <div className="grid grid-cols-2 gap-4 mt-4">
+            <div className="text-left">
+              <p className="text-xs font-medium text-[var(--color-text-secondary)]">Vencimento</p>
+              <p className={`text-sm min-[380px]:text-base sm:text-lg font-semibold ${semData ?'text-[var(--color-text-soft)]' : prazo.cor}`}>{prazo.texto}</p>
+              <p className="text-xs text-[var(--color-text-secondary)] tabular-nums whitespace-nowrap">
+                {semData ? 'A data chega com o DDA.' : dataVencimento(venc)}
               </p>
-              <p className={`text-sm mt-0.5 ${prazo.cor}`}>{prazo.texto}</p>
+            </div>
+            <div className="text-left">
+              <p className="text-xs font-medium text-[var(--color-text-secondary)]">Valor</p>
+              <p className="text-lg font-semibold text-white tabular-nums">{formatarValor(pedido.valor)}</p>
+              {parcelaInfo && (
+                <p className="text-xs text-[var(--color-text-secondary)] tabular-nums">{parcelaInfo.numero}x de {formatarValor(parcelaInfo.valorDaParcela)}</p>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Scrollable Content */}
-        <div className="p-8 overflow-y-auto flex-1 space-y-8">
-
-          {/* Informações do Pedido */}
+        {/* Conteúdo rolável: informações, fotos, atenção, parcelas, observações e histórico */}
+        <div className="px-5 py-4 sm:px-8 sm:py-6 overflow-y-auto flex-1">
           <section>
-            <h3 className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-4 pb-2 border-b border-[rgba(255,255,255,0.04)]">
-              Informações do Pedido
-            </h3>
-            <div className="grid grid-cols-2 gap-y-5 gap-x-6">
-              <InfoItem icon={Hash} label="Pedido Tiny" value={pedido.pedido_tiny} />
-              <InfoItem icon={Receipt} label="Número da NF" value={pedido.numero_nf} />
-              <InfoItem
-                icon={Barcode}
-                label="Boleto"
-                value={pedido.digitos_boleto && !/^[x0]+$/i.test(String(pedido.digitos_boleto)) ? `•••• ${pedido.digitos_boleto}` : '—'}
-              />
-              <InfoItem
-                icon={Layers}
-                label="Parcelas"
-                value={pedido.parcelamento ? `${pedido.parcelamento}x` : '1'}
-              />
-              <InfoItem
-                icon={User}
-                label="Produtor"
-                value={pedido.produtor || '—'}
-              />
-              <InfoItem
-                icon={Calendar}
-                label="Criado em"
-                value={formatarDataCurta(pedido.criado_em)}
-              />
-              {parcelaInfo && (
-                <InfoItem
-                  icon={DollarSign}
-                  label="Valor por Parcela"
-                  value={`${parcelaInfo.numero}x de ${formatarValor(parcelaInfo.valorDaParcela)}`}
-                  accent
-                />
-              )}
-            </div>
+            <h3 className={SECAO}>Informações</h3>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+              <Campo rotulo="Pedido Tiny" valor={pedido.pedido_tiny} />
+              <Campo rotulo="NF" valor={pedido.numero_nf} mono />
+              <Campo rotulo="Boleto" valor={digitosBoleto ? `•••• ${digitosBoleto}` : '—'} mono />
+              <Campo rotulo="Parcelas" valor={pedido.parcelamento ? `${pedido.parcelamento}x` : '1'} />
+              <Campo rotulo="Produtor" valor={pedido.produtor || '—'} />
+              <Campo rotulo="Cadastrado em" valor={formatarDataCurta(pedido.criado_em)} />
+            </dl>
           </section>
 
-          {/* Fotos da NF e do boleto */}
           <section>
-            <h3 className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-4 pb-2 border-b border-[rgba(255,255,255,0.04)]">
-              Fotos
-            </h3>
+            <h3 className={SECAO}>Fotos</h3>
             <Anexos pedidoId={pedido.id} onAlterado={onFotosAlteradas} />
           </section>
 
           {/* Atenção: o texto fixo diz só que o boleto foi marcado; as observações vêm junto, quando houver */}
           {pedido.atencao === 1 && (
-            <div className="p-4 rounded-xl bg-[var(--color-info-bg)] border border-[var(--color-info)]/20 flex items-start gap-3">
-              <Flag className="text-[var(--color-info)] shrink-0 mt-0.5" size={20} aria-hidden="true" />
-              <div className="min-w-0">
-                <h4 className="text-sm font-bold text-white">Marcado com atenção</h4>
-                <p className="text-xs text-[var(--color-text-soft)] mt-0.5">Este boleto foi marcado para verificação.</p>
-                {pedido.observacoes && (
-                  <p className="text-sm text-[var(--color-text-secondary)] mt-2 leading-relaxed whitespace-pre-wrap">{pedido.observacoes}</p>
-                )}
+            <section>
+              <h3 className={SECAO}>Atenção</h3>
+              <div className="p-4 rounded-xl bg-[var(--color-info-bg)] border border-[var(--color-info)]/20 flex items-start gap-3">
+                <Flag className="text-[var(--color-info)] shrink-0 mt-0.5" size={18} aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-white">Marcado com atenção</p>
+                  <p className="text-sm text-[var(--color-text-soft)] mt-0.5">Este boleto foi marcado para verificação.</p>
+                  {pedido.observacoes && (
+                    <p className="text-sm text-[var(--color-text-secondary)] mt-2 whitespace-pre-wrap">{pedido.observacoes}</p>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {pedido.parcelas && pedido.parcelas.length > 0 && (
+            <section>
+              <h3 className={SECAO}>Parcelas</h3>
+              <ul className="space-y-2">
+                {pedido.parcelas.map((parcela, idx) => {
+                  const dig = parcela.digitos_boleto && !/^[x0]+$/i.test(String(parcela.digitos_boleto)) ? parcela.digitos_boleto : null
+                  return (
+                    <li key={idx} className="flex items-center justify-between gap-3 text-sm">
+                      <span className="text-[var(--color-text-secondary)] font-medium">{parcela.numero_parcela}ª</span>
+                      <span className="font-mono text-[var(--color-text-soft)]">{dig ? `•••• ${dig}` : '—'}</span>
+                      <span className="tabular-nums text-white">{dataVencimento(parcela.data_vencimento) ?? 'Sem data'}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )}
+
+          {pedido.observacoes && pedido.atencao !== 1 && (
+            <section>
+              <h3 className={SECAO}>Observações</h3>
+              <p className="text-sm text-[var(--color-text-soft)] leading-normal whitespace-pre-wrap">{pedido.observacoes}</p>
+            </section>
+          )}
+
+          <section>
+            <h3 className={SECAO}>Histórico</h3>
+            {loadingHistorico ? (
+              <div className="flex justify-center py-4">
+                <Loader2 size={20} className="animate-spin text-[var(--color-text-secondary)]" aria-hidden="true" />
+              </div>
+            ) : historico.length === 0 ? (
+              <p className="text-sm text-[var(--color-text-secondary)]">Nenhum histórico encontrado.</p>
+            ) : (
+              <ul className="space-y-2">
+                {historico.slice(0, 3).map(item => {
+                  const concluido = item.status_novo === 'dda_lancado'
+                  return (
+                    <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
+                      <span className="tabular-nums text-[var(--color-text-secondary)]">{dataHora(item.alterado_em)}</span>
+                      <span className={concluido ? 'text-[var(--color-success)] font-medium' : 'text-[var(--color-text-soft)]'}>
+                        {rotuloEtapa(item.status_novo)}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        {/* Rodapé: a decisão de cada etapa, e a linha discreta (Editar e Fechar) */}
+        <div className="px-5 py-4 sm:px-8 sm:py-5 border-t border-[var(--color-border)] shrink-0 space-y-3">
+          {/* Anúncio do estado de marcação: os botões mudam o nome visível, e o leitor de tela precisa ouvir "Marcando…" */}
+          <p role="status" className="sr-only">{marcando ? 'Marcando…' : ''}</p>
+          {erroEtapa && (
+            <p role="alert" className="text-sm text-[#FCA5A5] px-3 py-2 rounded-lg bg-[var(--color-danger)]/10 border border-[var(--color-danger)]/20">{erroEtapa}</p>
+          )}
+
+          {etapaAtual === 'falta_dda' && (
+            <div className="space-y-3">
+              <p id="pergunta-etapa" className="text-base font-semibold text-white">Achou no DDA do Inter?</p>
+              <div role="group" aria-labelledby="pergunta-etapa" className="grid grid-cols-2 gap-3">
+                <button type="button" onClick={() => marcarEtapa('dda_lancado', 'sim')} disabled={marcando} aria-busy={carregandoSim || undefined}
+                  aria-label={carregandoSim ? undefined : 'Sim, lançado: marcar como DDA Lançado'}
+                  className={`min-h-12 px-3 rounded-lg text-sm font-semibold text-white bg-[var(--color-hover)] border border-[var(--color-border-strong)] hover:bg-[rgba(255,255,255,0.1)] disabled:opacity-60 flex items-center justify-center gap-2 transition-colors ${FOCO}`}>
+                  {carregandoSim ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
+                  {carregandoSim ? 'Marcando…' : 'Sim, lançado'}
+                </button>
+                <button type="button" onClick={() => marcarEtapa('aguardando_dda', 'nao')} disabled={marcando} aria-busy={carregandoNao || undefined}
+                  aria-label={carregandoNao ? undefined : 'Não aparece: marcar como Não aparece no Inter'}
+                  className={`min-h-12 px-3 rounded-lg text-sm font-semibold text-white bg-[var(--color-hover)] border border-[var(--color-border-strong)] hover:bg-[rgba(255,255,255,0.1)] disabled:opacity-60 flex items-center justify-center gap-2 transition-colors ${FOCO}`}>
+                  {carregandoNao ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <X size={16} aria-hidden="true" />}
+                  {carregandoNao ? 'Marcando…' : 'Não aparece'}
+                </button>
+              </div>
+              <p aria-hidden="true" className="text-xs text-[var(--color-text-secondary)]">"Sim" vai para DDA Lançado; "Não" vai para Não aparece no Inter.</p>
+            </div>
+          )}
+
+          {etapaAtual === 'aguardando_dda' && (
+            <div className="space-y-3">
+              <p className="text-sm text-[var(--color-text-soft)]">Próximo passo: {PROXIMO_PASSO.aguardando_dda}</p>
+              {/* Celular: largura toda; a partir de sm, alinhado à direita */}
+              <div className="flex sm:justify-end">
+                <button type="button" onClick={() => marcarEtapa('dda_lancado', 'marcar')} disabled={marcando} aria-busy={carregandoMarcar || undefined}
+                  className={`w-full sm:w-auto min-h-11 px-5 rounded-lg text-sm font-semibold text-white bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] disabled:opacity-60 flex items-center justify-center gap-2 transition-colors ${FOCO}`}>
+                  {carregandoMarcar ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" />Marcando…</> : <>Marcar como {rotuloEtapa('dda_lancado')}<ArrowRight size={16} aria-hidden="true" /></>}
+                </button>
               </div>
             </div>
           )}
 
-          {/* Parcelas Individuais (Se houver) */}
-          {pedido.parcelas && pedido.parcelas.length > 0 && (
-            <section>
-              <h3 className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-4 pb-2 border-b border-[rgba(255,255,255,0.04)]">
-                Detalhamento de Parcelas
-              </h3>
-              <div className="space-y-2">
-                {pedido.parcelas.map((parcela, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-3 rounded-lg bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.05)]">
-                    <div className="flex items-center gap-3">
-                      <span className="w-6 h-6 rounded bg-[var(--color-accent-glow)] text-[var(--color-accent)] font-bold text-xs flex items-center justify-center">
-                        {parcela.numero_parcela}
-                      </span>
-                      <span className="text-sm text-[var(--color-text-secondary)] font-medium">
-                        Boleto: <strong className="text-white">{parcela.digitos_boleto && !/^[x0]+$/i.test(String(parcela.digitos_boleto)) ? `•••• ${parcela.digitos_boleto}` : '—'}</strong>
-                      </span>
-                    </div>
-                    <span className="text-sm text-[var(--color-text-secondary)] font-medium flex items-center gap-1.5">
-                      <Calendar size={14} aria-hidden="true" />
-                      <strong className="text-white">
-                        {dataVencimento(parcela.data_vencimento) ?? '—'}
-                      </strong>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Observações (com atenção, elas já aparecem no bloco acima) */}
-          {pedido.observacoes && pedido.atencao !== 1 && (
-            <section>
-              <h3 className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-4 pb-2 border-b border-[rgba(255,255,255,0.04)]">
-                Observações
-              </h3>
-              <div className="p-4 rounded-xl bg-[rgba(255,255,255,0.03)] border border-[rgba(255,255,255,0.05)]">
-                <p className="text-[15px] text-[var(--color-text-secondary)] leading-relaxed whitespace-pre-wrap">
-                  {pedido.observacoes}
-                </p>
-              </div>
-            </section>
-          )}
-
-          {/* Histórico Inline */}
-          <section>
-            <h3 className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-4 pb-2 border-b border-[rgba(255,255,255,0.04)] flex items-center gap-2">
-              <Clock size={14} aria-hidden="true" /> Histórico Recente
-            </h3>
-
-            {loadingHistorico ? (
-              <div className="flex justify-center py-6">
-                <Loader2 size={24} className="animate-spin text-[var(--color-accent)]" aria-hidden="true" />
-              </div>
-            ) : historico.length === 0 ? (
-              <p className="text-sm text-[var(--color-text-secondary)] text-center py-4">Nenhum histórico encontrado.</p>
-            ) : (
-              <div className="space-y-4">
-                {historico.slice(0, 3).map((item, idx) => {
-                  const styleNovo = statusOptions[item.status_novo] || statusOptions.falta_dda
-                  return (
-                    <div key={item.id} className="flex gap-4">
-                      <div className="flex flex-col items-center">
-                        <div className="w-3 h-3 rounded-full mt-1.5" style={{ background: styleNovo.color, boxShadow: `0 0 8px ${styleNovo.color}60` }} />
-                        {idx !== historico.slice(0, 3).length - 1 && (
-                          <div className="w-px h-full bg-[rgba(255,255,255,0.1)] mt-1.5" />
-                        )}
-                      </div>
-                      <div className="pb-2">
-                        <div className="flex items-center gap-2 text-[13px] text-white">
-                          <span className="font-semibold" style={{ color: styleNovo.color }}>
-                            {STATUS_MAP[item.status_novo]?.label || item.status_novo}
-                          </span>
-                        </div>
-                        <p className="text-xs text-[var(--color-text-secondary)] mt-0.5">
-                          {formatarData(item.alterado_em)}
-                        </p>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </section>
-
-        </div>
-
-        {/* Footer: próximo passo, erro, e as ações (no celular, a principal ocupa a largura toda) */}
-        <div className="px-8 py-5 border-t border-[rgba(255,255,255,0.06)] shrink-0 space-y-3">
-          {PROXIMO_PASSO[etapaAtual] && (
-            <p className="text-sm text-[var(--color-text-soft)]">Próximo passo: {PROXIMO_PASSO[etapaAtual]}</p>
-          )}
-          {erroEtapa && (
-            <p role="alert" className="text-sm text-[#FCA5A5] px-3 py-2 rounded-lg bg-[var(--color-danger)]/10 border border-[var(--color-danger)]/20">{erroEtapa}</p>
-          )}
-          <div className="flex flex-wrap items-center gap-3 sm:justify-end">
-            <button onClick={onClose}
-              className="order-4 sm:order-1 flex-1 sm:flex-none min-h-11 px-6 py-2.5 rounded-xl text-[14px] font-semibold text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.04)] transition-all">
-              Fechar
-            </button>
-            {onEdit && (
-              <button onClick={onEdit} disabled={marcando}
-                className="order-3 sm:order-2 flex-1 sm:flex-none min-h-11 px-6 py-2.5 rounded-xl text-[14px] font-semibold text-[var(--color-text-soft)] border border-[rgba(255,255,255,0.12)] hover:text-white hover:bg-[rgba(255,255,255,0.04)] disabled:opacity-50 transition-all flex items-center justify-center gap-2">
+          <div className="flex items-center justify-between gap-3 pt-1">
+            {onEdit ? (
+              <button type="button" onClick={onEdit} disabled={marcando}
+                className={`min-h-11 px-3 rounded-lg text-sm font-medium text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.04)] disabled:opacity-50 flex items-center gap-2 transition-colors ${FOCO}`}>
                 <Edit size={16} aria-hidden="true" />
                 Editar
               </button>
-            )}
-            {proxima && (
-              <button type="button" onClick={() => marcarEtapa(proxima)} disabled={marcando} aria-busy={marcando || undefined}
-                className="order-1 sm:order-3 w-full sm:w-auto min-h-11 px-6 py-2.5 rounded-xl text-[14px] font-bold text-white bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] disabled:opacity-70 transition-all flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-card)]">
-                {marcando
-                  ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" />Marcando…</>
-                  : <>Marcar como {rotuloEtapa(proxima)}<ArrowRight size={16} aria-hidden="true" /></>}
-              </button>
-            )}
-            {etapaAtual === 'falta_dda' && (
-              <button type="button" onClick={() => marcarEtapa('dda_lancado')} disabled={marcando}
-                className="order-2 sm:order-none w-full sm:w-auto sm:mr-auto min-h-11 px-2 rounded-lg text-sm font-medium text-[var(--color-text-soft)] underline underline-offset-4 hover:text-white disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors">
-                Já está no Inter: marcar como DDA Lançado
-              </button>
-            )}
+            ) : <span />}
+            <button type="button" onClick={onClose}
+              className={`min-h-11 px-3 rounded-lg text-sm font-medium text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.04)] transition-colors ${FOCO}`}>
+              Fechar
+            </button>
           </div>
         </div>
       </div>
@@ -366,16 +325,12 @@ export default function DetailModal({ pedido, onClose, onEdit, onFotosAlteradas 
   )
 }
 
-function InfoItem({ icon: Icon, label, value, accent }) {
+// Campo da grade de informações: rótulo pequeno e valor; dígitos de boleto e NF em fonte de largura fixa
+function Campo({ rotulo, valor, mono }) {
   return (
     <div>
-      <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--color-text-secondary)] mb-1">
-        <Icon size={14} aria-hidden="true" />
-        {label}
-      </div>
-      <div className={`text-[15px] font-semibold ${accent ? 'text-[var(--color-accent)]' : 'text-white'}`}>
-        {value}
-      </div>
+      <dt className="text-xs font-medium text-[var(--color-text-secondary)]">{rotulo}</dt>
+      <dd className={`mt-0.5 text-sm font-semibold text-white ${mono ? 'font-mono' : ''}`}>{valor}</dd>
     </div>
   )
 }

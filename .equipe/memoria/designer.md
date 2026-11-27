@@ -9,3 +9,7 @@
 - 2026-11-26 · Os filtros por prazo precisam cobrir todo boleto em aberto ou dizer onde ele está: na v2, o boleto sem data e o de mais de 7 dias ficaram sem cartão.
 - 2026-11-26 · Meta de posição no celular: prefira uma altura estável em qualquer filtro a um número que oscila (chips que quebram linha mudaram a posição de 403 para 544).
 - 2026-11-26 · Nunca crie rótulo curto para uma etapa (PRODUCT.md exige um nome só); para caber no celular, use rolagem horizontal.
+- 2026-11-26 · Erro da v2/v3: inventei três nomes para o mesmo conceito (Aguardando o DDA / Sem data / sem data de vencimento), e um deles colidia com a etapa `aguardando_dda`. Antes de propor um texto, procure no código os nomes que já existem para aquele conceito.
+- 2026-11-26 · Erro da v2: a borda lateral colorida (atenção) é proibida pelo craft-floor do impeccable. Leia `~/.claude/skills/impeccable/reference/craft-floor.md` antes de especificar visual.
+- 2026-11-26 · A linguagem visual do app agora fica em `DESIGN.md` (raiz). Toda spec visual deve citar esse arquivo e atualizá-lo, sem redefinir tokens dentro da spec.
+- 2026-11-26 · Na conta de altura do celular, use a entrelinha real (o veredito com 1.4 ocupa 3 × 25 px). Na v3 a conta saiu otimista porque usei 1.25.

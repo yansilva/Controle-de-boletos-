@@ -119,19 +119,19 @@ export default function ProdutorAutocomplete({ value, onChange, inputClass, labe
                   onMouseEnter={() => setActiveIndex(idx)}
                   className={`w-full text-left px-4 py-3 flex items-center gap-3 text-[14px] transition-colors
                     ${isActive 
-                      ? 'bg-[var(--color-accent)]/10 text-white' 
+                      ? 'bg-[var(--color-selected)] text-white' 
                       : 'text-[var(--color-text-secondary)] hover:bg-[rgba(255,255,255,0.04)] hover:text-white'
                     }
                     ${idx === 0 ? 'rounded-t-xl' : ''}
                     ${idx === sugestoes.length - 1 ? 'rounded-b-xl' : ''}
                   `}
                 >
-                  <User size={14} className={isActive ? 'text-[var(--color-accent)]' : 'text-[var(--color-text-secondary)]'} />
+                  <User size={14} className={isActive ? 'text-[var(--color-text-secondary)]' : 'text-[var(--color-text-secondary)]'} />
                   <span className="font-medium">
                     {matchIndex >= 0 ? (
                       <>
                         {produtor.substring(0, matchIndex)}
-                        <span className="text-[var(--color-accent)] font-bold">
+                        <span className="text-[var(--color-text-secondary)] font-bold">
                           {produtor.substring(matchIndex, matchIndex + termo.length)}
                         </span>
                         {produtor.substring(matchIndex + termo.length)}

@@ -12,9 +12,9 @@ export const TIPOS_FOTO = [
   { tipo: 'boleto', titulo: 'Foto do boleto', descricao: 'foto do boleto' },
 ]
 
-const botaoSecundario = 'min-h-11 md:min-h-8 px-3 rounded-lg inline-flex items-center gap-2 text-sm font-medium text-[var(--color-text-soft)] border border-[rgba(255,255,255,0.12)] hover:text-white hover:border-[rgba(255,255,255,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors disabled:opacity-40 disabled:pointer-events-none'
+const botaoSecundario = 'min-h-11 md:min-h-8 px-3 rounded-lg inline-flex items-center gap-2 text-sm font-medium text-[var(--color-text-soft)] border border-[rgba(255,255,255,0.12)] hover:text-white hover:border-[rgba(255,255,255,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors disabled:opacity-40 disabled:pointer-events-none'
 
-const botaoIcone = 'min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md flex items-center justify-center text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors'
+const botaoIcone = 'min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md flex items-center justify-center text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors'
 
 export function formatarTamanho(bytes) {
   if (!bytes) return '0 KB'
@@ -111,7 +111,7 @@ export default function Anexos({ pedidoId, somenteLeitura = false, onAlterado })
   if (anexos === null) {
     return (
       <div role="status" className="flex items-center justify-center gap-2 py-6 text-sm text-[var(--color-text-secondary)]">
-        <Loader2 size={18} className="animate-spin text-[var(--color-accent)]" aria-hidden="true" />
+        <Loader2 size={18} className="animate-spin text-[var(--color-text-secondary)]" aria-hidden="true" />
         Carregando fotos…
       </div>
     )
@@ -176,7 +176,7 @@ export default function Anexos({ pedidoId, somenteLeitura = false, onAlterado })
                     <li key={foto.id}>
                       <div className="relative">
                         <button type="button" onClick={() => setVisualizando({ tipo, indice: idx })}
-                          className="block w-full aspect-square rounded-lg overflow-hidden border border-[rgba(255,255,255,0.08)] bg-[var(--color-background)] hover:border-[rgba(255,255,255,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors">
+                          className="block w-full aspect-square rounded-lg overflow-hidden border border-[rgba(255,255,255,0.08)] bg-[var(--color-background)] hover:border-[rgba(255,255,255,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors">
                           <img src={urlAnexo(foto.id)} alt={rotulo} loading="lazy" className="w-full h-full object-cover" />
                         </button>
                         {confirmando && (
@@ -185,11 +185,11 @@ export default function Anexos({ pedidoId, somenteLeitura = false, onAlterado })
                             <p className="text-xs font-semibold text-white">Excluir?</p>
                             <div className="flex gap-1.5">
                               <button type="button" autoFocus onClick={() => setConfirmandoId(null)}
-                                className="min-h-11 min-w-11 md:min-h-8 md:min-w-8 px-2 rounded-md text-xs font-semibold text-white border border-[rgba(255,255,255,0.2)] hover:bg-[rgba(255,255,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">
+                                className="min-h-11 min-w-11 md:min-h-8 md:min-w-8 px-2 rounded-md text-xs font-semibold text-white border border-[rgba(255,255,255,0.2)] hover:bg-[rgba(255,255,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]">
                                 Não
                               </button>
                               <button type="button" onClick={() => excluir(foto)}
-                                className="min-h-11 min-w-11 md:min-h-8 md:min-w-8 px-2 rounded-md text-xs font-semibold text-white bg-[var(--color-danger)] hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">
+                                className="min-h-11 min-w-11 md:min-h-8 md:min-w-8 px-2 rounded-md text-xs font-semibold text-white bg-[var(--color-danger)] hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]">
                                 Sim
                               </button>
                             </div>
@@ -219,7 +219,7 @@ export default function Anexos({ pedidoId, somenteLeitura = false, onAlterado })
                     <div className="w-full aspect-square rounded-lg border border-dashed border-[rgba(255,255,255,0.12)] bg-[var(--color-background)] flex flex-col items-center justify-center gap-1 p-2 text-center">
                       {p.status === 'enviando' ? (
                         <>
-                          <Loader2 size={18} className="animate-spin text-[var(--color-accent)]" aria-hidden="true" />
+                          <Loader2 size={18} className="animate-spin text-[var(--color-text-secondary)]" aria-hidden="true" />
                           <span className="text-xs text-[var(--color-text-secondary)]">Enviando…</span>
                         </>
                       ) : (
@@ -261,7 +261,7 @@ const ZOOM_MAX = 4
 const ZOOM_PASSO = 0.5
 const VISTA_INICIAL = { zoom: ZOOM_MIN, x: 0, y: 0 }
 
-const botaoZoom = 'min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-lg flex items-center justify-center text-white border border-[rgba(255,255,255,0.16)] hover:bg-[rgba(255,255,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors disabled:opacity-30 disabled:pointer-events-none'
+const botaoZoom = 'min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-lg flex items-center justify-center text-white border border-[rgba(255,255,255,0.16)] hover:bg-[rgba(255,255,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors disabled:opacity-30 disabled:pointer-events-none'
 
 const limitarZoom = (z) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100))
 const limitar = (v, min, max) => Math.min(max, Math.max(min, v))
@@ -476,7 +476,7 @@ function VisualizadorFoto({ titulo, fotos, indice, onNavegar, onFechar }) {
         <div className="flex items-center justify-between gap-3 shrink-0">
           <p className="text-sm font-semibold text-white">{titulo} {indice + 1} de {total}</p>
           <button type="button" onClick={onFechar}
-            className="min-h-11 md:min-h-8 px-3 rounded-lg inline-flex items-center gap-2 text-sm font-semibold text-white border border-[rgba(255,255,255,0.16)] hover:bg-[rgba(255,255,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors">
+            className="min-h-11 md:min-h-8 px-3 rounded-lg inline-flex items-center gap-2 text-sm font-semibold text-white border border-[rgba(255,255,255,0.16)] hover:bg-[rgba(255,255,255,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors">
             <X size={18} aria-hidden="true" />
             Fechar
           </button>
@@ -484,7 +484,7 @@ function VisualizadorFoto({ titulo, fotos, indice, onNavegar, onFechar }) {
 
         <div className="flex-1 min-h-0 flex items-center gap-2 md:gap-4">
           <button type="button" onClick={() => onNavegar(-1)} disabled={indice === 0} aria-label="Foto anterior"
-            className="shrink-0 min-h-11 min-w-11 md:min-h-10 md:min-w-10 rounded-full flex items-center justify-center text-white bg-[rgba(255,255,255,0.08)] hover:bg-[rgba(255,255,255,0.16)] disabled:opacity-30 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors">
+            className="shrink-0 min-h-11 min-w-11 md:min-h-10 md:min-w-10 rounded-full flex items-center justify-center text-white bg-[rgba(255,255,255,0.08)] hover:bg-[rgba(255,255,255,0.16)] disabled:opacity-30 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors">
             <ChevronLeft size={24} aria-hidden="true" />
           </button>
 
@@ -498,7 +498,7 @@ function VisualizadorFoto({ titulo, fotos, indice, onNavegar, onFechar }) {
           </div>
 
           <button type="button" onClick={() => onNavegar(1)} disabled={indice >= total - 1} aria-label="Próxima foto"
-            className="shrink-0 min-h-11 min-w-11 md:min-h-10 md:min-w-10 rounded-full flex items-center justify-center text-white bg-[rgba(255,255,255,0.08)] hover:bg-[rgba(255,255,255,0.16)] disabled:opacity-30 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors">
+            className="shrink-0 min-h-11 min-w-11 md:min-h-10 md:min-w-10 rounded-full flex items-center justify-center text-white bg-[rgba(255,255,255,0.08)] hover:bg-[rgba(255,255,255,0.16)] disabled:opacity-30 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors">
             <ChevronRight size={24} aria-hidden="true" />
           </button>
         </div>

@@ -51,7 +51,7 @@ export default function FilterBar({ onFilter, onClear, valores }) {
   const hasFilters = ['data_inicio', 'data_fim', 'valor_min', 'valor_max'].some(k => valores?.[k])
 
   const inputClasses = `w-full px-3 py-2 min-h-11 md:min-h-9 rounded-lg text-base md:text-xs text-white placeholder:text-[var(--color-text-secondary)]
-    border border-[var(--color-border)] focus:border-[var(--color-accent)] focus:ring-1 focus:ring-[var(--color-accent)]/20 focus:outline-none
+    border border-[var(--color-border)] focus:border-[var(--color-text-soft)] focus:ring-1 focus:ring-[var(--color-focus)]/20 focus:outline-none
     transition-all duration-200`
 
   return (
@@ -63,13 +63,13 @@ export default function FilterBar({ onFilter, onClear, valores }) {
         onClick={() => setExpanded(!expanded)}
         aria-expanded={expanded}
         aria-controls="painel-filtros"
-        className="h-11 px-4 w-full flex items-center justify-between gap-3 text-sm font-medium text-[var(--color-text-soft)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-accent)] rounded-xl transition-colors"
+        className="h-11 px-4 w-full flex items-center justify-between gap-3 text-sm font-medium text-[var(--color-text-soft)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--color-focus)] rounded-xl transition-colors"
       >
         <span className="flex items-center gap-2">
           <SlidersHorizontal size={15} />
           Filtros
           {hasFilters && (
-            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--color-accent-glow)] text-[var(--color-accent-hover)]">
+            <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--color-selected)] text-[var(--color-text-secondary)]">
               Ativos
             </span>
           )}
@@ -85,7 +85,7 @@ export default function FilterBar({ onFilter, onClear, valores }) {
           style={{ animation: 'scaleIn 0.2s ease-out' }}>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="space-y-1">
-              <label htmlFor="filter-data-inicio" className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Vence de</label>
+              <label htmlFor="filter-data-inicio" className="text-xs font-semibold text-[var(--color-text-secondary)]">Vence de</label>
               <input
                 id="filter-data-inicio"
                 type="date"
@@ -97,7 +97,7 @@ export default function FilterBar({ onFilter, onClear, valores }) {
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor="filter-data-fim" className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Vence até</label>
+              <label htmlFor="filter-data-fim" className="text-xs font-semibold text-[var(--color-text-secondary)]">Vence até</label>
               <input
                 id="filter-data-fim"
                 type="date"
@@ -109,7 +109,7 @@ export default function FilterBar({ onFilter, onClear, valores }) {
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor="filter-valor-min" className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Valor Mín</label>
+              <label htmlFor="filter-valor-min" className="text-xs font-semibold text-[var(--color-text-secondary)]">Valor Mín</label>
               <input
                 id="filter-valor-min"
                 type="number"
@@ -123,7 +123,7 @@ export default function FilterBar({ onFilter, onClear, valores }) {
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor="filter-valor-max" className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">Valor Máx</label>
+              <label htmlFor="filter-valor-max" className="text-xs font-semibold text-[var(--color-text-secondary)]">Valor Máx</label>
               <input
                 id="filter-valor-max"
                 type="number"

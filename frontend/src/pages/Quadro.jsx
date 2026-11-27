@@ -210,9 +210,9 @@ export default function Quadro() {
 
   return (
     <>
-    <div className="space-y-3 md:space-y-6 animate-fade-in-up h-full flex flex-col">
+    <div className="space-y-3 md:space-y-6 h-full flex flex-col">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 animate-fade-in-up stagger-1">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 title="Arraste pela alça (⋮⋮) para mudar a etapa de um boleto" className="max-md:sr-only text-xl font-bold tracking-tight text-white">Quadro Kanban</h1>
           <p className="max-md:hidden text-xs text-[var(--color-text-muted)] mt-0.5">
@@ -239,7 +239,7 @@ export default function Quadro() {
                 onClick={() => { setAtualizando(true); loadPedidos().finally(() => setAtualizando(false)) }}
                 aria-label="Atualizar agora"
                 title="Atualizar agora"
-                className="min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md flex items-center justify-center text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors"
+                className="min-h-11 min-w-11 md:min-h-8 md:min-w-8 rounded-md flex items-center justify-center text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors"
               >
                 <RefreshCw size={14} className={atualizando ? 'animate-spin' : ''} />
               </button>
@@ -249,7 +249,7 @@ export default function Quadro() {
       </div>
 
       {/* Search + Filters */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-start gap-2 md:gap-4 animate-fade-in-up stagger-2">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-start gap-2 md:gap-4">
         <SearchBar value={buscaTexto} onChange={handleSearch} />
         <FilterBar onFilter={handleFilter} onClear={handleLimparCampos} valores={filtros} />
       </div>
@@ -266,23 +266,23 @@ export default function Quadro() {
               type="button"
               onClick={() => removerFiltro(chave)}
               aria-label={`Remover filtro ${rotulo}`}
-              className="inline-flex items-center gap-1.5 min-h-11 md:min-h-8 px-3 rounded-full text-xs font-medium text-white bg-[var(--color-card)] border border-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-11 md:min-h-8 px-3 rounded-full text-xs font-medium text-white bg-[var(--color-card)] border border-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors"
             >
               {rotulo}
               <X size={12} aria-hidden="true" />
             </button>
           ))}
-          <button type="button" onClick={handleClearFilters} className="min-h-11 md:min-h-8 px-2 text-sm text-[var(--color-text-secondary)] underline hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] rounded">
+          <button type="button" onClick={handleClearFilters} className="min-h-11 md:min-h-8 px-2 text-sm text-[var(--color-text-secondary)] underline hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] rounded">
             Limpar tudo
           </button>
         </div>
       )}
 
       {/* Kanban Board Container */}
-      <div className="flex-1 min-h-[500px] animate-fade-in-up stagger-3">
+      <div className="flex-1 min-h-[500px]">
         {loading ? (
           <div className="flex items-center justify-center h-full min-h-[400px]">
-            <Loader2 size={32} className="animate-spin text-[var(--color-accent)]" />
+            <Loader2 size={32} className="animate-spin text-[var(--color-text-secondary)]" />
           </div>
         ) : erroCarga && pedidos.length === 0 ? (
           <div role="alert" className="flex flex-col items-center justify-center text-center gap-3 py-16 min-h-[300px]">
@@ -303,7 +303,7 @@ export default function Quadro() {
             <div role="alert" className="flex flex-wrap items-center gap-3 mb-3 px-4 py-2 rounded-xl border border-[var(--color-danger)]/40 bg-[var(--color-card)] text-sm text-[var(--color-text-soft)]">
               <AlertCircle size={16} className="text-[var(--color-danger)] shrink-0" />
               <span>Não foi possível atualizar. Mostrando os dados de {atualizadoEm ? atualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'antes'}.</span>
-              <button type="button" onClick={() => { setAtualizando(true); loadPedidos().finally(() => setAtualizando(false)) }} className="min-h-11 md:min-h-8 px-2 font-medium text-white underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] rounded">Tentar de novo</button>
+              <button type="button" onClick={() => { setAtualizando(true); loadPedidos().finally(() => setAtualizando(false)) }} className="min-h-11 md:min-h-8 px-2 font-medium text-white underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] rounded">Tentar de novo</button>
             </div>
           )}
           <KanbanBoard

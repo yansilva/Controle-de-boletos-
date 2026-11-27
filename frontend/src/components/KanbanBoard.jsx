@@ -103,7 +103,7 @@ export default function KanbanBoard({ pedidos, onStatusChange, onErro, onMovido,
                   setEtapaAtiva(COLUNAS_ORDER[destino])
                   document.getElementById(`aba-${COLUNAS_ORDER[destino]}`)?.focus()
                 }}
-                className={`flex-1 min-h-11 px-2 py-1.5 rounded-xl text-xs leading-tight font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] ${
+                className={`flex-1 min-h-11 px-2 py-1.5 rounded-xl text-xs leading-tight font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
                   ativa
                     ? 'bg-[var(--color-card)] text-white border-[rgba(255,255,255,0.2)]'
                     : 'text-[var(--color-text-secondary)] border-[rgba(255,255,255,0.08)] hover:text-white'

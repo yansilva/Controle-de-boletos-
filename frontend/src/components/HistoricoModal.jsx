@@ -74,7 +74,7 @@ export default function HistoricoModal({ pedido, onClose }) {
         <div className="max-h-[400px] overflow-y-auto pr-2">
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <span className="w-6 h-6 border-2 border-[var(--color-accent)]/30 border-t-[var(--color-accent)] rounded-full animate-spin" />
+              <span className="w-6 h-6 border-2 border-[var(--color-text-soft)]/30 border-t-[var(--color-text-secondary)] rounded-full animate-spin" />
             </div>
           ) : historico.length === 0 ? (
             <div className="flex flex-col items-center text-center py-12">

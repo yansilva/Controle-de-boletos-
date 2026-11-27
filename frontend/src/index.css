@@ -1,7 +1,25 @@
 @import "tailwindcss";
 
+/* IBM Plex Mono hospedada no app (Q3): só para dígitos (boleto, NF, teclas).
+   Origem: pacote @fontsource/ibm-plex-mono 5.0.8 (fontes do repositório IBM/plex), licença SIL OFL 1.1 em public/fonts/OFL.txt */
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+}
+
 @theme {
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
   --color-background: #09090B;
   --color-surface: #101012;
@@ -16,9 +34,14 @@
   --color-text-muted: #8F8F9A;
   --color-text-soft: #D4D4D8;
 
+  /* Ação: violeta só no botão principal e no logo (DESIGN.md §3, Q1) */
   --color-accent: #7C3AED;
   --color-accent-hover: #8B5CF6;
-  --color-accent-glow: rgba(124, 58, 237, 0.2);
+
+  /* Superfícies e foco neutros (DESIGN.md §3) */
+  --color-selected: #1F1F23;
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+  --color-focus: #FAFAFA;
 
   --color-success: #10B981;
   --color-success-bg: rgba(16, 185, 129, 0.1);
@@ -63,9 +86,15 @@ h3 {
   text-wrap: balance;
 }
 
+/* Seleção de texto e cursor neutros (DESIGN.md §3) */
 ::selection {
-  background: var(--color-accent-glow);
+  background: rgba(255, 255, 255, 0.18);
   color: var(--color-text-primary);
+}
+
+input,
+textarea {
+  caret-color: var(--color-text-primary);
 }
 
 /* Custom scrollbar */
@@ -164,12 +193,9 @@ h3 {
     transform: none;
   }
 
-  .stagger-1,
-  .stagger-2,
-  .stagger-3,
-  .stagger-4 {
-    animation-delay: 0ms;
-    opacity: 1;
+  /* Spinners param de girar (o texto ao lado continua dizendo o que está acontecendo) */
+  .animate-spin {
+    animation: none;
   }
 }
 
@@ -183,16 +209,3 @@ h3 {
   }
 }
 
-/* Só o atraso: sem opacity: 0 fixo, o conteúdo aparece mesmo se a animação não rodar */
-.stagger-1 { animation-delay: 50ms; }
-.stagger-2 { animation-delay: 100ms; }
-.stagger-3 { animation-delay: 150ms; }
-.stagger-4 { animation-delay: 200ms; }
-
-/* Drag & drop styles */
-.dragging-card {
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6) !important;
-  transform: rotate(1.5deg) scale(1.02) !important;
-  border-color: var(--color-accent) !important;
-  cursor: grabbing !important;
-}

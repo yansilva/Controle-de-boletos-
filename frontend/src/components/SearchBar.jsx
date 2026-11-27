@@ -14,7 +14,7 @@ export default function SearchBar({ value = '', onChange }) {
         aria-label="Buscar pedidos"
         autoComplete="off"
         className="w-full pl-11 pr-11 h-11 rounded-xl text-sm text-white placeholder:text-[var(--color-text-secondary)]
-          border border-[var(--color-border)] focus:border-[var(--color-accent)] focus:ring-2 focus:ring-[var(--color-accent)]/20 focus:outline-none
+          border border-[var(--color-border)] focus:border-[var(--color-text-soft)] focus:ring-2 focus:ring-[var(--color-focus)]/20 focus:outline-none
           transition-all duration-200 shadow-sm"
         style={{ background: 'var(--color-input)' }}
       />

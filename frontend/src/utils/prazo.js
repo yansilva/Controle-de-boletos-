@@ -17,14 +17,36 @@ export function diasAte(venc) {
   return Number.isFinite(dias) ? dias : null
 }
 
-// Texto e cor do prazo: "Vence em 20 dias", "Venceu há 3 dias", "Aguardando o DDA"
+// Texto e cor do prazo: "Vence em 20 dias", "Venceu há 3 dias", "Sem data" (sem vencimento)
 export function textoPrazo(dias) {
-  if (dias === null) return { texto: 'Aguardando o DDA', cor: 'text-[var(--color-text-secondary)]' }
+  // Termo único "Sem data" (DESIGN.md §8): a data chega com o DDA
+  if (dias === null) return { texto: 'Sem data', cor: 'text-[var(--color-text-secondary)]', semData: true }
   if (dias < 0) return { texto: `Venceu há ${-dias} ${-dias === 1 ? 'dia' : 'dias'}`, cor: 'text-[var(--color-danger)]' }
   if (dias === 0) return { texto: 'Vence hoje', cor: 'text-[var(--color-warning)]' }
   if (dias === 1) return { texto: 'Vence amanhã', cor: 'text-[var(--color-warning)]' }
   if (dias <= 3) return { texto: `Vence em ${dias} dias`, cor: 'text-[var(--color-warning)]' }
   return { texto: `Vence em ${dias} dias`, cor: 'text-[var(--color-text-soft)]' }
+}
+
+// Dias desde o cadastro (criado_em grava em hora local), para o "cadastrado há N dias"
+// Conta dias do calendário (meia-noite a meia-noite), com a mesma base de diasAte: 23h59 de ontem é "ontem", não "hoje"
+export function diasDesdeCadastro(criadoEm) {
+  if (!criadoEm) return 0
+  const [a, m, d] = String(criadoEm).slice(0, 10).split('-').map(Number)
+  const criado = new Date(a, m - 1, d)
+  if (criado.getFullYear() !== a || criado.getMonth() !== m - 1 || criado.getDate() !== d) return 0
+  const hoje = new Date()
+  hoje.setHours(0, 0, 0, 0)
+  const dias = Math.round((hoje - criado) / MS_DIA)
+  return Number.isFinite(dias) ? Math.max(0, dias) : 0
+}
+
+// "cadastrado hoje", "cadastrado ontem", "cadastrado há 5 dias"
+export function textoCadastrado(criadoEm) {
+  const n = diasDesdeCadastro(criadoEm)
+  if (n === 0) return 'cadastrado hoje'
+  if (n === 1) return 'cadastrado ontem'
+  return `cadastrado há ${n} dias`
 }
 
 // Data curta: dd/mm, com /aaaa só quando o ano não é o atual. Sem data válida, null

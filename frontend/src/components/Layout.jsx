@@ -92,7 +92,7 @@ return (
       {/* Primeira parada do Tab: pula o cabeçalho e leva ao conteúdo */}
       <a href="#conteudo"
         onClick={(e) => { e.preventDefault(); document.getElementById('conteudo')?.focus() }}
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:min-h-11 focus:px-4 focus:inline-flex focus:items-center focus:rounded-lg focus:bg-[var(--color-card)] focus:text-white focus:text-sm focus:font-semibold focus:ring-2 focus:ring-[var(--color-accent)]">
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:min-h-11 focus:px-4 focus:inline-flex focus:items-center focus:rounded-lg focus:bg-[var(--color-card)] focus:text-white focus:text-sm focus:font-semibold focus:ring-2 focus:ring-[var(--color-focus)]">
         Pular para o conteúdo
       </a>
       {/* Header */}
@@ -101,7 +101,7 @@ return (
 
           {/* Logo + Nav */}
           <div className="flex items-center gap-3 md:gap-6">
-            <NavLink to="/" aria-label="Controle DDA, ir para Hoje" className="flex items-center gap-2.5 group rounded-md min-h-11 min-w-11 justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">
+            <NavLink to="/" aria-label="Controle DDA, ir para Hoje" className="flex items-center gap-2.5 group rounded-md min-h-11 min-w-11 justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]">
               <div className="w-7 h-7 rounded-lg flex items-center justify-center text-white font-bold text-xs bg-[var(--color-accent)]">
                 D
               </div>
@@ -123,8 +123,10 @@ return (
                         : 'text-[var(--color-text-secondary)] hover:text-white hover:bg-[rgba(255,255,255,0.04)]'
                     }`}
                   >
-                    <Icon size={15} className={isActive ? 'text-[var(--color-accent)]' : ''} />
+                    <Icon size={15} className={isActive ? 'text-white' : ''} aria-hidden="true" />
                     <span className="hidden md:inline">{label}</span>
+                    {/* Item ativo no celular: traço de 2 px embaixo do ícone (não é borda lateral) */}
+                    {isActive && <span className="md:hidden absolute bottom-1 left-1/2 -translate-x-1/2 h-0.5 w-4 rounded-full bg-[var(--color-text-soft)]" aria-hidden="true" />}
                   </NavLink>
                 )
               })}
@@ -176,7 +178,7 @@ return (
       </header>
 
       {/* Main Content: pb-24 abre espaço para o botão flutuante no celular */}
-      <main id="conteudo" tabIndex={-1} className="flex-1 max-w-[1440px] w-full mx-auto px-4 md:px-10 pt-4 pb-24 md:py-8 focus:outline-none">
+      <main id="conteudo" tabIndex={-1} className="flex-1 max-w-[1440px] w-full mx-auto px-4 md:px-10 pt-3 pb-24 md:py-8 focus:outline-none">
         {children}
       </main>
 
@@ -189,7 +191,7 @@ return (
         onFocus={() => setFabFocado(true)}
         onBlur={() => setFabFocado(false)}
         inert={fabEscondido}
-        className={`md:hidden fixed right-4 bottom-6 z-40 w-14 h-14 min-h-11 min-w-11 rounded-full flex items-center justify-center bg-[var(--color-accent)] text-white shadow-[0_8px_24px_rgba(0,0,0,0.5)] border border-[rgba(255,255,255,0.12)] hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-hover)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-background)] transition-[transform,opacity] duration-150 motion-reduce:transition-none ${
+        className={`md:hidden fixed right-4 bottom-6 z-40 w-14 h-14 min-h-11 min-w-11 rounded-full flex items-center justify-center bg-[var(--color-accent)] text-white shadow-[0_8px_24px_rgba(0,0,0,0.5)] border border-[rgba(255,255,255,0.12)] hover:bg-[var(--color-accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-background)] transition-[transform,opacity] duration-150 motion-reduce:transition-none ${
           fabEscondido ? 'translate-y-[calc(100%+1.5rem)] opacity-0' : ''
         }`}
       >

@@ -14,9 +14,19 @@
 - 2026-11-26 · Recolhido com botão: texto e "Mostrar prazos" no mesmo fluxo (não em flex com `justify-between`). Senão o texto quebra em 4 linhas no celular.
 - 2026-11-26 · Medir altura no painel de teste: as animações de entrada ficam paradas em `currentTime 0`, e os blocos com `stagger` ficam 12 px abaixo (transform). Antes de medir, `document.getAnimations().forEach(a => a.finish())`.
 - 2026-11-26 · Primeira linha no celular: a legenda, o "Ver todos" e os espaçamentos de md somam muito. Pôr o "Ver todos" na linha do título, tirar a legenda visível (ficar como nome da seção) e espaçar menos em md/celular fecha 445 em 375 e 320 px.
+- 2026-11-26 · PowerShell: strings com aspas duplas e `$` (ex.: `${pedido.x}`) são expandidas. Para trocas em arquivo JSX, use aspas simples ou a ferramenta de edição. Um lote com `Replace` falhou no meio e deixou o arquivo parcial.
+- 2026-11-26 · Cabeçalho do Detalhe a 375 px: título, etiqueta e X só cabem numa linha com `whitespace-nowrap` na etiqueta e no título, e `gap-2`. Etiqueta com texto quebrado faz a linha ter 60 px.
+- 2026-11-26 · `Campo` de texto com "A data chega com o DDA." precisa de `whitespace-nowrap`, senão a coluna do vencimento ganha uma linha (16 px) e o cabeçalho passa de 160.
+- 2026-11-26 · Dias do calendário: comparar datas à meia-noite local (`setHours(0,0,0,0)` no "hoje" e a data do vencimento/cadastro montada de `AAAA-MM-DD`), senão 23h59 de ontem vira "hoje".
+- 2026-11-26 · Rótulo de prazo: um só texto por prazo em cartão, zerado, título e nome acessível. Duas formas ("Em 7 dias" e "7 dias") parecem dois prazos e quebram o "label in name".
+- 2026-11-26 · Foco ao escolher um zerado: o zerado some e um cartão nasce em outro elemento. Guardar o id em ref, e focar `[data-prazo="id"]` num efeito de `[filtro.prazo]`.
+- 2026-11-26 · Classificador do modo automático pode negar uma escrita na cópia isolada. Não contornar por outro caminho (curl, PowerShell); medir só com leitura e reportar o que ficou sem medir.
 - 2026-11-26 · Rótulo curto só para o cartão compacto ("Em 7 dias" abaixo de sm); o aria-label mantém o nome completo. Não usar reticências em rótulo de cartão.
 - 2026-11-26 · Recolher cartões: decidir pela contagem global, não pela etapa. Senão trocar de chip faz os cartões sumirem e voltarem.
 - 2026-11-26 · `scrollIntoView` rola a página inteira; para o chip ativo, `grupo.scrollTo({ left: chip.offsetLeft - 16 })` com o grupo em `relative`.
 - 2026-11-26 · Estado de seleção com cor só não some no alto contraste: marcador com `forced-colors:outline`. Foco por script em `tabindex="-1"` também precisa de contorno na regra global de forced-colors.
 - 2026-11-26 · Ref de foco que espera uma recarga só deve ser consumida com nenhum `[aria-modal]` na página, e limpa quando o Detalhe fecha sem marcar (evento `detalhe-fechado` com `marcou`).
 - 2026-11-26 · Animação de entrada: `.animate-fade-in-up` com `backwards` (não `forwards`), e `.stagger-*` só com `animation-delay`, sem `opacity: 0` fixo. Assim o conteúdo aparece mesmo se a animação não rodar.
+- 2026-11-27 · Medir o pior caso do Hoje: confira no cenário que os quatro prazos estão ocupados e que o filtro é o esperado antes de medir. Um PATCH de status na cópia tirou o boleto do filtro e a lista ficou vazia (0 boletos), o que escondeu o pior caso.
+- 2026-11-27 · Cartão de prazo em sm: trocar sm:p-3 por sm:px-3 sm:py-2 e tirar o mt do número e da linha de valor tira ~12 px da primeira linha do md sem mexer nos espaços entre seções.
+- 2026-11-27 · Rótulo de prazo no cabeçalho do Detalhe: 'Venceu há 7 dias' em text-lg quebra em 2 linhas com 375 px e 320 px. text-sm abaixo de 380 px e text-base até sm deixam uma linha (cabeçalho 185 → 141 px).

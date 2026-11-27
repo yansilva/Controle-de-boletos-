@@ -11,4 +11,9 @@
 - 2026-11-26 · Efeito que ajusta rolagem (ex.: chip ativo) precisa depender também de quando o elemento existe. Com dependência só em `filtro.etapa`, não roda na primeira carga, quando a lista ainda não tem dados.
 - 2026-11-26 · Tailwind v4 gera as regras de `forced-colors:` dentro de `@layer utilities` > `@media`. Para conferir, percorrer `cssRules` recursivamente; `selectorText` pode vir vazio.
 
+- 2026-11-26 · Botão com `aria-label` fixo não anuncia o estado de carregamento que muda só o texto visível. Ou o rótulo muda junto, ou há uma região viva.
+- 2026-11-26 · Quando um controle muda de tipo ou de lugar no DOM (botão de zerado vira cartão), o foco cai no `body`. Focar o novo elemento pelo id depois da mudança.
+- 2026-11-26 · Rótulo curto só do celular, com `aria-label` do nome longo, quebra "Label in Name" (2.5.3). O `aria-label` precisa começar pelo texto visível.
+- 2026-11-26 · Antes de revisar runtime, conferir se `localhost:5173` responde (`Invoke-WebRequest`). Se não responder, dizer que a revisão foi por código.
+
 Relacionados: [[acessibilidade]]

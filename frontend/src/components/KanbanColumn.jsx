@@ -97,7 +97,7 @@ export default function KanbanColumn({ statusKey, pedidos, onMover, onAtencaoTog
                 type="button"
                 onClick={() => setExpandido(v => !v)}
                 aria-expanded={expandido}
-                className="mt-4 w-full min-h-11 rounded-lg border border-[rgba(255,255,255,0.08)] text-sm font-medium text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] transition-colors"
+                className="mt-4 w-full min-h-11 rounded-lg border border-[rgba(255,255,255,0.08)] text-sm font-medium text-[var(--color-text-secondary)] hover:text-white hover:bg-[var(--color-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] transition-colors"
               >
                 {expandido ? 'Mostrar menos' : `Ver todos (${pedidos.length})`}
               </button>

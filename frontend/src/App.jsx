@@ -11,7 +11,7 @@ const Arquivados = lazy(() => import('./pages/Arquivados'))
 function CarregandoPagina() {
   return (
     <div className="flex items-center justify-center min-h-[400px]" role="status" aria-label="Carregando">
-      <Loader2 size={32} className="animate-spin text-[var(--color-accent)]" />
+      <Loader2 size={32} className="animate-spin text-[var(--color-text-secondary)]" />
     </div>
   )
 }
