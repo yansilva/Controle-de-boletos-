@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { getDB, saveDB, tamanhoBanco } = require('../db');
+const { queryAll, queryOne } = require('../lib/consulta');
 const { removerAnexosDosPedidos } = require('./anexos');
 
 const STATUSES_VALIDOS = ['falta_dda', 'aguardando_dda', 'dda_lancado', 'concluido'];
@@ -33,25 +34,6 @@ function primeiraDataInvalida(dataPedido, parcelas) {
 // Com 2 ou mais parcelas, cada parcela tem os seus dígitos e o pedido pode ficar sem.
 function digitosObrigatorios(parcelas) {
   return !(Array.isArray(parcelas) && parcelas.length >= 2);
-}
-
-// Helper para converter resultado sql.js para array de objetos
-function queryAll(sql, params = []) {
-  const db = getDB();
-  const stmt = db.prepare(sql);
-  if (params.length) stmt.bind(params);
-
-  const results = [];
-  while (stmt.step()) {
-    results.push(stmt.getAsObject());
-  }
-  stmt.free();
-  return results;
-}
-
-function queryOne(sql, params = []) {
-  const results = queryAll(sql, params);
-  return results.length > 0 ? results[0] : null;
 }
 
 function runSQL(sql, params = []) {

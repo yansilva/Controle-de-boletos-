@@ -1,4 +1,6 @@
 // Prazo de vencimento, usado pela tela Hoje e pelo Detalhe do pedido
+import { diaMes } from './formato'
+
 const MS_DIA = 86400000
 
 // Data que vale para o prazo: a efetiva (parcela) ou a do pedido
@@ -52,9 +54,7 @@ export function textoCadastrado(criadoEm) {
 // Data curta: dd/mm, com /aaaa só quando o ano não é o atual. Sem data válida, null
 export function dataVencimento(venc) {
   if (!venc || diasAte(venc) === null) return null
-  const [a, m, d] = String(venc).slice(0, 10).split('-')
-  const ano = Number(a) === new Date().getFullYear() ? '' : `/${a}`
-  return `${d}/${m}${ano}`
+  return diaMes(venc, new Date().getFullYear())
 }
 
 // Data por extenso para o nome acessível: "16 de dezembro"; com o ano quando não é o atual

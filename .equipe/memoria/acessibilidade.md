@@ -15,5 +15,9 @@
 - 2026-11-26 · Quando um controle muda de tipo ou de lugar no DOM (botão de zerado vira cartão), o foco cai no `body`. Focar o novo elemento pelo id depois da mudança.
 - 2026-11-26 · Rótulo curto só do celular, com `aria-label` do nome longo, quebra "Label in Name" (2.5.3). O `aria-label` precisa começar pelo texto visível.
 - 2026-11-26 · Antes de revisar runtime, conferir se `localhost:5173` responde (`Invoke-WebRequest`). Se não responder, dizer que a revisão foi por código.
+- 2026-11-27 · Gráfico que guarda o índice do grupo ativo precisa zerar esse índice quando a lista muda de tamanho. Sem isso, trocar período ou visão pelo teclado derruba o gráfico, e como o app não tem ErrorBoundary a página inteira fica em branco. Testar sempre a troca de dados com o foco dentro do gráfico (Tab, Shift+Tab e seta no seletor).
+- 2026-11-27 · Botão que some depois de agir (parado que sai da lista, "Tentar de novo" que dá certo) deixa o foco no body. Focar um elemento que continua na tela depois da recarga.
+- 2026-11-27 · Para remover uma cópia de teste com `node_modules` em junção, desfazer os links com `cmd /c rmdir <link>` (sem /s) antes de apagar a pasta. Remove-Item -Recurse pode seguir o link e apagar o destino real.
+- 2026-11-27 · `javascript_tool` com espera (setTimeout ou Promise) trava 45 s quando o painel está oculto. Nada de espera no script: uma leitura por chamada. Para Shift+Tab, usar `text: "shift+Tab"` no key; o campo `modifiers` não chegou a ser aplicado.
 
 Relacionados: [[acessibilidade]]

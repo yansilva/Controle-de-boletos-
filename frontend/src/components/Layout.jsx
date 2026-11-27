@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from 'react-router'
 import { useState, useEffect } from 'react'
 import {
-  CalendarCheck, Kanban, Plus, Search, Archive
+  CalendarCheck, Kanban, Plus, Search, Archive, ChartColumn
 } from 'lucide-react'
 import CadastroPedido from './CadastroPedido'
 import { Skiper92 } from './v1/skiper92'
@@ -15,6 +15,7 @@ const ATALHO_BUSCA = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(
 const navItems = [
   { path: '/', label: 'Hoje', icon: CalendarCheck },
   { path: '/quadro', label: 'Quadro', icon: Kanban },
+  { path: '/relatorios', label: 'Relatórios', icon: ChartColumn },
   { path: '/arquivados', label: 'Arquivados', icon: Archive },
 ]
 

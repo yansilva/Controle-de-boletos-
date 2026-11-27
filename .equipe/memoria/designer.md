@@ -13,3 +13,10 @@
 - 2026-11-26 · Erro da v2: a borda lateral colorida (atenção) é proibida pelo craft-floor do impeccable. Leia `~/.claude/skills/impeccable/reference/craft-floor.md` antes de especificar visual.
 - 2026-11-26 · A linguagem visual do app agora fica em `DESIGN.md` (raiz). Toda spec visual deve citar esse arquivo e atualizá-lo, sem redefinir tokens dentro da spec.
 - 2026-11-26 · Na conta de altura do celular, use a entrelinha real (o veredito com 1.4 ocupa 3 × 25 px). Na v3 a conta saiu otimista porque usei 1.25.
+- 2026-11-27 · Antes de definir uma métrica, rode as contas numa CÓPIA do banco (node + sql.js do backend, script no scratchpad). Isso revelou:
+  - 88 linhas de histórico órfãs (pedido_id 0 e pedidos apagados);
+  - 29 pedidos cadastrados já como DDA Lançado;
+  - lançamentos repetidos por Desfazer.
+
+  Sem isso, a regra de contagem sairia errada.
+- 2026-11-27 · Nos gráficos, a cor segue o `DESIGN.md`: cinza para a série, success só para "Lançado" e nada de urgência nem violeta. O validador da skill dataviz reprova o cinza em croma por ser uma checagem categórica; registre que o par é intencional, em vez de trocar a cor.

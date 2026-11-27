@@ -108,7 +108,7 @@ Os valores marcados com **[Q1]**, **[Q2]** ou **[Q3]** são o padrão recomendad
 
 - **Escala de espaço:** 4 · 8 · 12 · 16 · 24 · 32.
 - **Ritmo entre blocos da página:** 12 no celular, 24 a partir de md e 32 a partir de lg. Dentro de um bloco: 8.
-- **Largura do conteúdo de trabalho:** `max-w-[54rem]` (864 px), alinhado à esquerda com o logo. Vale para a tela Hoje e para Arquivados; o Quadro usa a largura toda, por causa das colunas.
+- **Largura do conteúdo de trabalho:** `max-w-[54rem]` (864 px), centralizada no `main`. Vale para a tela Hoje; o Quadro usa a largura toda, por causa das colunas.
 - **Raio:**
   - 8 em controles (botão, chip de filtro quadrado, kbd);
   - 12 em blocos (lista, cartões de prazo, aviso);
@@ -146,12 +146,43 @@ Os valores marcados com **[Q1]**, **[Q2]** ou **[Q3]** são o padrão recomendad
 | **Foco** | `focus-visible:ring-2 ring-[var(--color-focus)] ring-offset-2 ring-offset-[fundo do contêiner]` em **todo** elemento interativo, inclusive no X, no Fechar e no Editar do Detalhe. |
 | **Logo** | o quadrado com "D" em `--color-accent` [Q1]; é a única marca. |
 
-## 8. Palavras fixas
+## 8. Gráficos (página Relatórios; spec `.equipe/specs/2026-11-27-relatorios.md`)
+
+- **Feitos à mão em SVG**, sem biblioteca. O texto do gráfico é medido em pixels, nunca encolhido por `viewBox`.
+- **Cor das marcas:**
+  - `--color-chart` (novo) #A1A1AA para a série única (7,4:1 sobre #171717);
+  - `--color-chart-base` (novo) #71717A para a série de comparação ("Cadastrados") e para os meses **previstos** (futuros), separados por uma linha fina "Previsto";
+  - `--color-success` só para o que é "DDA Lançado".
+  - O violeta e as outras cores de urgência ficam de fora dos gráficos. Um gráfico de dinheiro não é alarme.
+- **Grade:**
+  - linha fina sólida `rgba(255,255,255,0.06)`;
+  - linha de base `--color-border-strong`;
+  - nunca tracejada.
+- **Marcas:**
+  - colunas e barras com no máximo 24 px de espessura;
+  - ponta com raio de 4 px e base reta;
+  - 2 px de fundo entre colunas vizinhas;
+  - nenhuma borda em volta das marcas.
+- **Texto:**
+  - eixos e rótulos em `--color-text-muted`, 12 px, `tabular-nums`;
+  - valores em `--color-text-soft` ou branco;
+  - o texto nunca usa a cor da série;
+  - o eixo do dinheiro usa forma curta ("R$ 20 mil"), e a tabela e a dica mostram o valor completo ("R$ 22.843,35").
+- **Um eixo só.** Quantidade e valor nunca dividem a mesma área com duas escalas: o segundo número vai em texto.
+- **Leitura sem cor e sem mouse:**
+  - com duas séries ou mais, há legenda e rótulo direto;
+  - todo gráfico tem uma tabela equivalente;
+  - a dica (tooltip) completa a leitura, mas nunca é o único jeito de ler um valor.
+- **Dica:**
+  - visual do Aviso, com fundo `--color-card`, borda `--color-border-strong` e sombra preta;
+  - sem animação.
+
+## 9. Palavras fixas
 
 | Conceito | Texto |
 |---|---|
 | Boleto sem vencimento | **Sem data** (linha, cartão, Detalhe, veredito e Quadro) |
 | Etapas | `STATUS_MAP[...].label`, nunca reescritas |
-| Telas | Hoje · Quadro · Arquivados |
+| Telas | Hoje · Quadro · Arquivados · Relatórios |
 | Criar | Novo pedido |
 | Número no Tiny | Pedido Tiny (nome do sistema de origem) |

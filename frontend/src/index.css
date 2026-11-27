@@ -45,7 +45,11 @@
 
   --color-success: #10B981;
   --color-success-bg: rgba(16, 185, 129, 0.1);
-  
+
+  /* Gráficos da página Relatórios (DESIGN.md §8) */
+  --color-chart: #A1A1AA;
+  --color-chart-base: #71717A;
+
   --color-warning: #F59E0B;
   --color-warning-bg: rgba(245, 158, 11, 0.1);
   

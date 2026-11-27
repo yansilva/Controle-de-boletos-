@@ -1,3 +1,5 @@
+import { reais } from '../utils/formato';
+
 const API_BASE = '/api/pedidos';
 
 export async function listarPedidos(filtros = {}) {
@@ -174,12 +176,7 @@ export const STATUS_MAP = {
 };
 
 export const COLUNAS_ORDER = ['falta_dda', 'aguardando_dda', 'dda_lancado'];
-export function formatarValor(valor) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(valor);
-}
+export const formatarValor = reais;
 
 export function formatarData(dataStr) {
   if (!dataStr) return '';

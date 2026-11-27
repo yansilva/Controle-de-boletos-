@@ -3,21 +3,13 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { getDB, saveDB, pastaUploads } = require('../db');
+const { queryAll } = require('../lib/consulta');
 
 const router = express.Router();
 
 const TIPOS = ['nf', 'boleto'];
 const MAX_POR_TIPO = 6;
 const MAX_BYTES = 8 * 1024 * 1024; // o app já reduz a foto antes de enviar; isto é só um teto de segurança
-
-function queryAll(sql, params = []) {
-  const stmt = getDB().prepare(sql);
-  if (params.length) stmt.bind(params);
-  const rows = [];
-  while (stmt.step()) rows.push(stmt.getAsObject());
-  stmt.free();
-  return rows;
-}
 
 // Identifica o formato pelos primeiros bytes, sem confiar no cabeçalho nem na extensão enviados pelo cliente
 function detectarImagem(buf) {

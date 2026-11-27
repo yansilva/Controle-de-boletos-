@@ -2,6 +2,7 @@ const express = require('express');
 const { initDB } = require('./db');
 const pedidosRoutes = require('./routes/pedidos');
 const anexosRoutes = require('./routes/anexos');
+const relatoriosRoutes = require('./routes/relatorios');
 
 // CSRF Defense: Middleware de validação CSRF para requisições de escrita (POST, PUT, PATCH, DELETE)
 // e mitigação para APIs REST consumidas via JSON (imune a CSRF tradicional por ausência de cookies de sessão).
@@ -42,6 +43,7 @@ app.use(csrfProtection);
 // Rotas
 app.use('/api/pedidos', pedidosRoutes);
 app.use('/api', anexosRoutes);
+app.use('/api/relatorios', relatoriosRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

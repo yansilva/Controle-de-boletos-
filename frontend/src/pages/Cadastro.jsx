@@ -429,7 +429,7 @@ export default function Cadastro() {
   const horaAtualizacao = atualizadoEm ? atualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : null
 
   return (
-    <div className="max-w-[54rem] space-y-3 md:space-y-6 lg:space-y-8">
+    <div className="mx-auto max-w-[54rem] space-y-3 md:space-y-6 lg:space-y-8">
       {/* Cabeçalho: o título e a hora. Com erro, a hora vira "Última atualização" */}
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-white">Hoje</h1>

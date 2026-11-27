@@ -7,6 +7,7 @@ import Cadastro from './pages/Cadastro'
 // O Quadro carrega a biblioteca de arrastar e soltar, então fica em um chunk separado
 const Quadro = lazy(() => import('./pages/Quadro'))
 const Arquivados = lazy(() => import('./pages/Arquivados'))
+const Relatorios = lazy(() => import('./pages/Relatorios'))
 
 function CarregandoPagina() {
   return (
@@ -24,6 +25,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Cadastro />} />
             <Route path="/quadro" element={<Quadro />} />
+            <Route path="/relatorios" element={<Relatorios />} />
             <Route path="/arquivados" element={<Arquivados />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

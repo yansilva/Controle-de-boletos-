@@ -8,4 +8,6 @@
 - 2026-11-26 · Em atalhos que ligam e desligam, conferir `e.repeat` (segurar a tecla alterna sem parar).
 - 2026-11-26 · `criado_em` é gravado em hora local (`datetime('now','localtime')` em `backend/db.js`); "há N dias" deve contar dias do calendário, não 24 h corridas.
 - 2026-11-26 · Critério de grep (ex.: `color-accent`) pega também CSS morto em `index.css`; conferir regras sem uso (`.dragging-card`, `.stagger-*`).
+- 2026-11-27 · Dica (tooltip) posicionada com largura chutada (`largura - 150`) e `whitespace-nowrap` pode passar da borda no celular: o `main` do Layout não corta `overflow-x`, então vira rolagem horizontal.
+- 2026-11-27 · Rotas do backend repetem `queryAll` (pedidos, anexos, relatorios); formatadores de moeda e data já existem em `api/pedidos.js` (`formatarValor`) e `utils/prazo.js` (`dataVencimento`).
 - 2026-11-26 · Em async de modal, conferir o que acontece se o modal for fechado (Esc) durante a requisição: erro mostrado só no modal some em silêncio.
